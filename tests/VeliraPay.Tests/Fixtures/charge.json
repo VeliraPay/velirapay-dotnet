@@ -65,6 +65,16 @@
     "customer": {
         "email": "ada@example.com",
         "name": "Ada Lovelace",
+        "business_name": "Analytical Engines Ltd",
+        "tax_id": "DE123456789",
+        "address": {
+            "line1": "12 St James's Square",
+            "line2": null,
+            "city": "London",
+            "postal_code": "SW1Y 4JH",
+            "state": null,
+            "country": "GB"
+        },
         "ip_address": "203.0.113.7",
         "ip_country": "GB",
         "ip_asn": 2856,

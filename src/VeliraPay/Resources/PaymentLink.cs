@@ -27,6 +27,7 @@ public sealed class PaymentLink : ApiResource
         CancelUrl = JsonValues.NullableString(data, "cancel_url");
         CollectName = JsonValues.Bool(data, "collect_name");
         RequireEmail = JsonValues.Bool(data, "require_email");
+        CollectBillingDetails = JsonValues.Bool(data, "collect_billing_details");
         CustomFields = [.. JsonValues.Records(data, "custom_fields").Select(field => new CheckoutQuestion(JsonValues.String(field, "label"), JsonValues.Bool(field, "required"))
         {
             Type = JsonValues.String(field, "type", QuestionType.Text),
@@ -92,6 +93,9 @@ public sealed class PaymentLink : ApiResource
 
     /// <summary>Whether the checkout requires the customer's email address.</summary>
     public bool RequireEmail { get; }
+
+    /// <summary>Whether the checkout asks for the customer's business name, tax number and billing address.</summary>
+    public bool CollectBillingDetails { get; }
 
     /// <summary>The questions the checkout asks.</summary>
     public IReadOnlyList<CheckoutQuestion> CustomFields { get; }

@@ -143,6 +143,15 @@ public sealed class ChargeTests
         Assert.Equal("Ada Lovelace", charge.CustomerName);
         Assert.Equal("ada@example.com", charge.Customer.Email);
         Assert.Equal("Ada Lovelace", charge.Customer.Name);
+        Assert.Equal("Analytical Engines Ltd", charge.Customer.BusinessName);
+        Assert.Equal("DE123456789", charge.Customer.TaxId);
+        Assert.NotNull(charge.Customer.Address);
+        Assert.Equal("12 St James's Square", charge.Customer.Address.Line1);
+        Assert.Null(charge.Customer.Address.Line2);
+        Assert.Equal("London", charge.Customer.Address.City);
+        Assert.Equal("SW1Y 4JH", charge.Customer.Address.PostalCode);
+        Assert.Null(charge.Customer.Address.State);
+        Assert.Equal("GB", charge.Customer.Address.Country);
         Assert.Equal("203.0.113.7", charge.Customer.IpAddress);
         Assert.Equal("GB", charge.Customer.IpCountry);
         Assert.Equal(2856, charge.Customer.IpAsn);
@@ -249,6 +258,9 @@ public sealed class ChargeTests
             Customer = new CustomerOptions
             {
                 Email = "ada@example.com",
+                BusinessName = "Analytical Engines Ltd",
+                TaxId = "de123456789",
+                Address = new AddressOptions { Line1 = "12 St James's Square", City = "London", PostalCode = "SW1Y 4JH", Country = "GB" },
                 IpAddress = "203.0.113.7",
                 UserAgent = "Mozilla/5.0",
                 Reference = "cus_1042",
@@ -258,7 +270,7 @@ public sealed class ChargeTests
         });
 
         AssertJson(
-            """{"email":"ada@example.com","ip_address":"203.0.113.7","user_agent":"Mozilla/5.0","reference":"cus_1042","country":"GB","metadata":{"orders":7}}""",
+            """{"email":"ada@example.com","business_name":"Analytical Engines Ltd","tax_id":"de123456789","address":{"line1":"12 St James's Square","city":"London","postal_code":"SW1Y 4JH","country":"GB"},"ip_address":"203.0.113.7","user_agent":"Mozilla/5.0","reference":"cus_1042","country":"GB","metadata":{"orders":7}}""",
             http.LastRequest.Json!["customer"]!.ToJsonString());
     }
 
@@ -286,6 +298,17 @@ public sealed class ChargeTests
         Assert.Equal("Ada Lovelace", charge.Customer.Name);
         Assert.Null(charge.Customer.IpAddress);
         Assert.Empty(charge.Customer.Metadata);
+    }
+
+    [Fact]
+    public async Task ACustomerWithoutBillingDetailsReadsThemAsNull()
+    {
+        var charge = await Client(new MockHttp().Json(Data(Fixture("charge").With(("customer", Json("""{"email":"ada@example.com","name":null,"business_name":null,"tax_id":null,"address":null}"""))))))
+            .Charges.RetrieveAsync("k3v9x2m7q8wz");
+
+        Assert.Null(charge.Customer.BusinessName);
+        Assert.Null(charge.Customer.TaxId);
+        Assert.Null(charge.Customer.Address);
     }
 
     [Fact]

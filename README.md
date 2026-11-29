@@ -190,11 +190,14 @@ var charge = await velirapay.Charges.CreateAsync(new ChargeCreateOptions
         Reference = "cus_1042",        // your own id for the customer
         Phone = "+44 20 7946 0958",
         Country = "GB",                // ISO 3166 two-letter code
+        BusinessName = "Analytical Engines Ltd",
+        TaxId = "DE123456789",         // read back upper case without separators
+        Address = new AddressOptions { Line1 = "12 St James's Square", City = "London", PostalCode = "SW1Y 4JH", Country = "GB" }, // Country is required with any other part
         Metadata = new() { ["orders"] = 7 }, // the same limits as the charge's metadata
     },
 });
 
-var country = charge.Customer.Country; // "GB"; also Email, Name, IpAddress, IpCountry, IpAsn, IpNetwork, UserAgent, Reference, Phone and Metadata
+var country = charge.Customer.Country; // "GB"; also Email, Name, BusinessName, TaxId, Address (null when none was given), IpAddress, IpCountry, IpAsn, IpNetwork, UserAgent, Reference, Phone and Metadata
 ```
 
 Every field is optional. The older `CustomerEmail` property still works.

@@ -9,6 +9,18 @@ public sealed class InvoiceCreateOptions : BaseOptions
     /// <summary>Where the invoice and the receipt are emailed; give this, <see cref="CustomerName"/> or both. Required with <see cref="SendEmail"/>, and an invoice without one cannot be sent or reminded.</summary>
     public string? CustomerEmail { get => Get<string>("customer_email"); set => Set("customer_email", value); }
 
+    /// <summary>The name of the customer's business, shown on the invoice.</summary>
+    public string? CustomerBusinessName { get => Get<string>("customer_business_name"); set => Set("customer_business_name", value); }
+
+    /// <summary>The customer's VAT or tax number; a European VAT number is read back upper case with no separators, such as DE123456789.</summary>
+    public string? CustomerTaxId { get => Get<string>("customer_tax_id"); set => Set("customer_tax_id", value); }
+
+    /// <summary>The customer's billing address; its <see cref="AddressOptions.Country"/> is required whenever another part is given.</summary>
+    public AddressOptions? CustomerAddress { get => Get<AddressOptions>("customer_address"); set => Set("customer_address", value); }
+
+    /// <summary>Whether the invoice's checkout asks the customer for their business name, tax number and billing address.</summary>
+    public bool? CollectBillingDetails { get => Get<bool?>("collect_billing_details"); set => Set("collect_billing_details", value); }
+
     /// <summary>The fiat currency, such as <see cref="VeliraPay.Currency.USD"/>.</summary>
     public required string Currency { get => Get<string>("currency")!; set => Set("currency", value); }
 

@@ -39,6 +39,9 @@
             "customer": {
                 "email": "ada@example.com",
                 "name": null,
+                "business_name": null,
+                "tax_id": null,
+                "address": null,
                 "ip_address": "203.0.113.7",
                 "ip_country": "DE",
                 "ip_asn": 24940,

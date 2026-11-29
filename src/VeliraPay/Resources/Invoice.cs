@@ -19,6 +19,10 @@ public sealed class Invoice : ApiResource
         Overdue = JsonValues.NullableBool(data, "overdue");
         CustomerName = JsonValues.NullableString(data, "customer_name");
         CustomerEmail = JsonValues.NullableString(data, "customer_email");
+        CustomerBusinessName = JsonValues.NullableString(data, "customer_business_name");
+        CustomerTaxId = JsonValues.NullableString(data, "customer_tax_id");
+        CustomerAddress = JsonValues.NullableAddress(data, "customer_address");
+        CollectBillingDetails = JsonValues.Bool(data, "collect_billing_details");
         Memo = JsonValues.NullableString(data, "memo");
         Amount = JsonValues.Decimal(data, "amount");
         Currency = JsonValues.String(data, "currency");
@@ -59,6 +63,18 @@ public sealed class Invoice : ApiResource
 
     /// <summary>Where the invoice and the receipt are emailed, or null when only a name was given, and it can then not be sent or reminded.</summary>
     public string? CustomerEmail { get; }
+
+    /// <summary>The name of the customer's business, or null.</summary>
+    public string? CustomerBusinessName { get; }
+
+    /// <summary>The customer's VAT or tax number, or null; a European VAT number comes back upper case with no separators, such as DE123456789.</summary>
+    public string? CustomerTaxId { get; }
+
+    /// <summary>The customer's billing address, or null when none was given.</summary>
+    public Address? CustomerAddress { get; }
+
+    /// <summary>Whether the invoice's checkout asks the customer for their business name, tax number and billing address.</summary>
+    public bool CollectBillingDetails { get; }
 
     /// <summary>A note shown on the invoice.</summary>
     public string? Memo { get; }

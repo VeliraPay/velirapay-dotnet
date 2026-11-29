@@ -205,6 +205,9 @@ internal static class JsonValues
         return map;
     }
 
+    /// <summary>Read an address attribute that may be null.</summary>
+    public static Address? NullableAddress(JsonElement data, string key) => TryGet(data, key, out var value) && value.ValueKind == JsonValueKind.Object ? new Address(value) : null;
+
     /// <summary>Read an object attribute as a JSON object of its own, empty when it is missing.</summary>
     public static JsonElement Object(JsonElement data, string key)
     {

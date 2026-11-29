@@ -41,6 +41,58 @@ public sealed class InvoiceAndLinkTests
     }
 
     [Fact]
+    public async Task AnInvoiceIsCreatedWithBillingDetails()
+    {
+        var http = new MockHttp().Json(Data(Fixture("invoice")), 201);
+
+        await Client(http).Invoices.CreateAsync(new InvoiceCreateOptions
+        {
+            CustomerName = "Grace Hopper",
+            CustomerBusinessName = "Hopper Compilers Inc.",
+            CustomerTaxId = "FR12345678901",
+            CustomerAddress = new AddressOptions { Line1 = "1 Rue de Rivoli", City = "Paris", PostalCode = "75001", Country = "FR" },
+            CollectBillingDetails = true,
+            Currency = Currency.USD,
+            Amount = 50.00m,
+        });
+
+        AssertJson(
+            """
+            {"customer_name":"Grace Hopper","customer_business_name":"Hopper Compilers Inc.","customer_tax_id":"FR12345678901",
+             "customer_address":{"line1":"1 Rue de Rivoli","city":"Paris","postal_code":"75001","country":"FR"},
+             "collect_billing_details":true,"currency":"USD","amount":"50"}
+            """,
+            http.LastRequest.Body);
+    }
+
+    [Fact]
+    public async Task APaymentLinkIsCreatedAndUpdatedWithBillingDetailsCollected()
+    {
+        var http = new MockHttp().Json(Data(Fixture("payment_link")), 201).Json(Data(Fixture("payment_link")));
+        var client = Client(http);
+
+        await client.PaymentLinks.CreateAsync(new PaymentLinkCreateOptions { Title = "Tip jar", PricingType = PricingType.Open, Currency = Currency.USD, CollectBillingDetails = true });
+        Assert.True(http.LastRequest.Json!["collect_billing_details"]!.GetValue<bool>());
+
+        await client.PaymentLinks.UpdateAsync("p4n8r2t6y1ua", new PaymentLinkUpdateOptions { CollectBillingDetails = false });
+        Assert.False(http.LastRequest.Json!["collect_billing_details"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task AnInvoiceAndPaymentLinkWithoutBillingDetailsReadThemAsNullAndFalse()
+    {
+        var http = new MockHttp().Json(Data(Fixture("invoice").With(("customer_business_name", null), ("customer_tax_id", null), ("customer_address", null), ("collect_billing_details", false))));
+
+        var invoice = await Client(http).Invoices.RetrieveAsync("w7c2h5j9d3kx");
+
+        Assert.Null(invoice.CustomerBusinessName);
+        Assert.Null(invoice.CustomerTaxId);
+        Assert.Null(invoice.CustomerAddress);
+        Assert.False(invoice.CollectBillingDetails);
+        Assert.False(new PaymentLink(Element(Json("""{"id":"p4n8r2t6y1ua"}"""))).CollectBillingDetails);
+    }
+
+    [Fact]
     public async Task AnInvoiceIsReadIntoTypedProperties()
     {
         var http = new MockHttp().Json(Data(Fixture("invoice")));
@@ -55,6 +107,14 @@ public sealed class InvoiceAndLinkTests
         Assert.False(invoice.Overdue);
         Assert.Equal("Grace Hopper", invoice.CustomerName);
         Assert.Equal("grace@example.com", invoice.CustomerEmail);
+        Assert.Equal("Hopper Compilers Inc.", invoice.CustomerBusinessName);
+        Assert.Equal("FR12345678901", invoice.CustomerTaxId);
+        Assert.NotNull(invoice.CustomerAddress);
+        Assert.Equal("1 Rue de Rivoli", invoice.CustomerAddress.Line1);
+        Assert.Equal("Paris", invoice.CustomerAddress.City);
+        Assert.Equal("75001", invoice.CustomerAddress.PostalCode);
+        Assert.Equal("FR", invoice.CustomerAddress.Country);
+        Assert.True(invoice.CollectBillingDetails);
         Assert.Equal("Thanks for your business.", invoice.Memo);
         Assert.Equal(1250.00m, invoice.Amount);
         Assert.Equal("USD", invoice.Currency);
@@ -323,6 +383,7 @@ public sealed class InvoiceAndLinkTests
         Assert.Equal("https://example.com/thanks", link.SuccessUrl);
         Assert.True(link.CollectName);
         Assert.False(link.RequireEmail);
+        Assert.True(link.CollectBillingDetails);
         Assert.Equal(2, link.CustomFields.Count);
         var message = link.CustomFields[0];
         Assert.Equal(("Message", QuestionType.Textarea, false), (message.Label, message.Type, message.Required));

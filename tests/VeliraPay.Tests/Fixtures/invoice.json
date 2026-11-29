@@ -6,6 +6,17 @@
     "overdue": false,
     "customer_name": "Grace Hopper",
     "customer_email": "grace@example.com",
+    "customer_business_name": "Hopper Compilers Inc.",
+    "customer_tax_id": "FR12345678901",
+    "customer_address": {
+        "line1": "1 Rue de Rivoli",
+        "line2": null,
+        "city": "Paris",
+        "postal_code": "75001",
+        "state": null,
+        "country": "FR"
+    },
+    "collect_billing_details": true,
     "memo": "Thanks for your business.",
     "amount": "1250.00",
     "currency": "USD",

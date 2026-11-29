@@ -42,6 +42,9 @@ public sealed class PaymentLinkCreateOptions : BaseOptions
     /// <summary>Whether the checkout requires the customer's email address.</summary>
     public bool? RequireEmail { get => Get<bool?>("require_email"); set => Set("require_email", value); }
 
+    /// <summary>Whether the checkout asks for the customer's business name, tax number and billing address.</summary>
+    public bool? CollectBillingDetails { get => Get<bool?>("collect_billing_details"); set => Set("collect_billing_details", value); }
+
     /// <summary>The message shown once the payment lands.</summary>
     public string? SuccessMessage { get => Get<string>("success_message"); set => Set("success_message", value); }
 
@@ -96,6 +99,9 @@ public sealed class PaymentLinkUpdateOptions : BaseOptions
 
     /// <summary>Whether the checkout requires the customer's email address.</summary>
     public bool? RequireEmail { get => Get<bool?>("require_email"); set => Set("require_email", value); }
+
+    /// <summary>Whether the checkout asks for the customer's business name, tax number and billing address.</summary>
+    public bool? CollectBillingDetails { get => Get<bool?>("collect_billing_details"); set => Set("collect_billing_details", value); }
 
     /// <summary>The message shown once the payment lands.</summary>
     public string? SuccessMessage { get => Get<string>("success_message"); set => Set("success_message", value); }

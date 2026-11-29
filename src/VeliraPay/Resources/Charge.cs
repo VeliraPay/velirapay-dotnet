@@ -267,6 +267,9 @@ public sealed class Customer : ApiResource
 
         Email = JsonValues.NullableString(data, "email");
         Name = JsonValues.NullableString(data, "name");
+        BusinessName = JsonValues.NullableString(data, "business_name");
+        TaxId = JsonValues.NullableString(data, "tax_id");
+        Address = JsonValues.NullableAddress(data, "address");
         IpAddress = JsonValues.NullableString(data, "ip_address");
         IpCountry = JsonValues.NullableString(data, "ip_country");
         IpAsn = JsonValues.NullableInt(data, "ip_asn");
@@ -283,6 +286,15 @@ public sealed class Customer : ApiResource
 
     /// <summary>The customer's name.</summary>
     public string? Name { get; }
+
+    /// <summary>The name of the customer's business.</summary>
+    public string? BusinessName { get; }
+
+    /// <summary>The customer's VAT or tax number; a European VAT number comes back upper case with no separators, such as DE123456789.</summary>
+    public string? TaxId { get; }
+
+    /// <summary>The customer's billing address, or null when none was given.</summary>
+    public Address? Address { get; }
 
     /// <summary>The IP address the customer paid from, recorded by the checkout or given when the charge was created.</summary>
     public string? IpAddress { get; }

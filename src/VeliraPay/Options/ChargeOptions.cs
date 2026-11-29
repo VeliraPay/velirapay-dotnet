@@ -55,6 +55,15 @@ public sealed class CustomerOptions : BaseOptions
     /// <summary>Their name.</summary>
     public string? Name { get => Get<string>("name"); set => Set("name", value); }
 
+    /// <summary>The name of their business, if they are buying for one.</summary>
+    public string? BusinessName { get => Get<string>("business_name"); set => Set("business_name", value); }
+
+    /// <summary>Their VAT or tax number; a European VAT number is read back upper case with no separators, such as DE123456789.</summary>
+    public string? TaxId { get => Get<string>("tax_id"); set => Set("tax_id", value); }
+
+    /// <summary>Their billing address; its <see cref="AddressOptions.Country"/> is required whenever another part is given.</summary>
+    public AddressOptions? Address { get => Get<AddressOptions>("address"); set => Set("address", value); }
+
     /// <summary>The customer's own IPv4 or IPv6 address, not your server's.</summary>
     public string? IpAddress { get => Get<string>("ip_address"); set => Set("ip_address", value); }
 
