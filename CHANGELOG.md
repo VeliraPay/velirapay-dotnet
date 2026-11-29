@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.12 - 2026-11-29
 
 - Billing details: a business name, a VAT or tax ID and a billing address. `CustomerOptions` gains `BusinessName`, `TaxId` and `Address` (an `AddressOptions`, whose `Country` is required whenever another part is given), `InvoiceCreateOptions` gains `CustomerBusinessName`, `CustomerTaxId`, `CustomerAddress` and `CollectBillingDetails`, and `PaymentLinkCreateOptions` and `PaymentLinkUpdateOptions` gain `CollectBillingDetails`, which makes the checkout ask for them. A charge's `Customer` (in the API and in webhooks) gains `BusinessName`, `TaxId` (a European VAT number comes back upper case with no separators, such as `DE123456789`) and `Address`, an `Address` or `null` when none was given. `Invoice` gains `CustomerBusinessName`, `CustomerTaxId`, `CustomerAddress` and `CollectBillingDetails`, and `PaymentLink` gains `CollectBillingDetails`. All of them are read-only properties on classes read from the API's JSON, so nothing existing changes.
 
