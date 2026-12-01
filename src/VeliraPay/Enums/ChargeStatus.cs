@@ -9,7 +9,7 @@ public static class ChargeStatus
     /// <summary>Less than the amount due arrived.</summary>
     public const string Underpaid = "underpaid";
 
-    /// <summary>Paid in full and confirmed.</summary>
+    /// <summary>Paid: its confirmed payment covered it, or you accepted a short or late payment, which sets <see cref="Charge.AcceptedAt"/>.</summary>
     public const string Paid = "paid";
 
     /// <summary>The locked rate ran out before the charge was paid.</summary>

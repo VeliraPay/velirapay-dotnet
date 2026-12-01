@@ -502,7 +502,14 @@ app.MapPost("/webhooks/velirapay", async (HttpRequest request) =>
     if (webhookEvent.Is(EventType.ChargePaid) && webhookEvent.Charge is { } charge && charge.Metadata.TryGetValue("order_id", out var orderId))
     {
         var orderNumber = orderId.ToString();
-        // Fulfil the order.
+        if (charge.AcceptedAt is not null)
+        {
+            // You accepted a short or late payment as paid, perhaps only to refund it: hold the order for a person to decide.
+        }
+        else
+        {
+            // Fulfil the order.
+        }
     }
 
     return Results.StatusCode(503);
@@ -511,7 +518,7 @@ app.MapPost("/webhooks/velirapay", async (HttpRequest request) =>
 app.Run();
 ```
 
-Set `VELIRAPAY_WEBHOOK_SECRET` in the receiver process. The example answers challenges and skips dashboard samples and test-mode events, but returns 503 for live events until you add durable handling. Check the expected charge, amount and currency and safely store the event with its deduplication key before replacing that response with a 2xx. Before fulfilling, also make sure the charge is the one you saved for the order and that its `AcceptedAt` is null: a short or late payment you accepted as paid in the dashboard, perhaps only to refund it, is yours to decide on. A delivery first made before 24 November 2026 has no such field, so read the charge from the API when it is missing. Use a separate test-order path when testing your integration.
+Set `VELIRAPAY_WEBHOOK_SECRET` in the receiver process. The example answers challenges and skips dashboard samples and test-mode events, but returns 503 for live events until you add durable handling. Check the expected charge, amount and currency and safely store the event with its deduplication key before replacing that response with a 2xx. Before fulfilling, also make sure the charge is the one you saved for the order and that its `AcceptedAt` is null. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide. A delivery first made before 25 November 2026 may have no such field, which `AcceptedAt` reads as null too, so read the charge from the API when `webhookEvent.CreatedAt` is earlier than that. Use a separate test-order path when testing your integration.
 
 Where you already hold the body, `Webhook.ConstructEvent(payload, signatureHeader, secret)` takes it as a `string` or as bytes.
 
@@ -525,7 +532,7 @@ Some things to know:
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds, so queue slow work. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
 - **Failed deliveries are retried.** A delivery is tried 14 times over about 3 days: after 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. An endpoint whose deliveries fail 15 times in a row is switched off until you switch it back on, and what it missed is not sent again on its own: [resend it](#webhook-endpoints).
 - **Skip duplicates by event.** A retried delivery keeps its id (`webhookEvent.Id`, the `X-VeliraPay-Delivery` header), but each endpoint gets its own copy of an event under its own id. `webhookEvent.EventId` is the same on every copy, and is the event's id in the events API, so `EventId ?? Id` is the key to remember.
-- **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them.
+- **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them. Before fulfilling on either, check `AcceptedAt` on the charge that paid, `webhookEvent.Charge` or the paid entry of `webhookEvent.Invoice.Charges`. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `velirapay.Charges.RetrieveAsync(webhookEvent.Charge!.Id)`.
 - **Read the coin from each delivery.** A charge in TRX or USDT on Tron can be quoted again in the other coin once, so its `Asset` and amounts can differ from those it was created with; `charge.SwitchedFrom` then keeps the first quote ([Short and late payments](#short-and-late-payments)).
 

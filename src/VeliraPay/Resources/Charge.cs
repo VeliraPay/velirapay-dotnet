@@ -191,7 +191,7 @@ public sealed class Charge : ApiResource
     /// <summary>Whether less than the amount due has arrived.</summary>
     public bool IsUnderpaid => Status == ChargeStatus.Underpaid;
 
-    /// <summary>Whether the charge is paid in full and confirmed.</summary>
+    /// <summary>Whether the charge is paid: its confirmed payment covered it, or you accepted a short or late payment, which sets <see cref="AcceptedAt"/>.</summary>
     public bool IsPaid => Status == ChargeStatus.Paid;
 
     /// <summary>Whether the locked rate ran out before the charge was paid.</summary>

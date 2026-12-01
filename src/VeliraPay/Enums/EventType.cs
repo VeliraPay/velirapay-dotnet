@@ -9,7 +9,10 @@ public static class EventType
     /// <summary>A transfer to a charge was seen, before it is confirmed: tell the customer, but do not fulfil.</summary>
     public const string ChargePaymentDetected = "charge.payment_detected";
 
-    /// <summary>A charge is paid in full and confirmed.</summary>
+    /// <summary>
+    /// A charge is paid: fulfil the order. When its <see cref="Charge.AcceptedAt"/> is set, you accepted a short or late payment as paid,
+    /// perhaps only to refund it, so hold the order for a person to decide.
+    /// </summary>
     public const string ChargePaid = "charge.paid";
 
     /// <summary>Less than the amount due arrived.</summary>
@@ -39,7 +42,10 @@ public static class EventType
     /// <summary>The customer opened an invoice for the first time.</summary>
     public const string InvoiceViewed = "invoice.viewed";
 
-    /// <summary>An invoice was paid.</summary>
+    /// <summary>
+    /// An invoice was paid: fulfil the order. When the <see cref="InvoiceCharge.AcceptedAt"/> of the charge that paid it is set, you accepted a short or late payment as paid,
+    /// perhaps only to refund it, so hold the order for a person to decide.
+    /// </summary>
     public const string InvoicePaid = "invoice.paid";
 
     /// <summary>An invoice was voided.</summary>
