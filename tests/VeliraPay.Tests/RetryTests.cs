@@ -17,7 +17,7 @@ public sealed class RetryTests
         var http = new MockHttp()
             .Json("""{"message":"Service Unavailable"}""", 503)
             .Json("""{"message":"Too Many Attempts."}""", 429, ("Retry-After", "2"))
-            .Json(Data(Fixture("charge")), 201);
+            .Json(Data(Fixture("legacy_charge")), 201);
 
         var response = await Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default);
 
@@ -36,7 +36,7 @@ public sealed class RetryTests
     [Fact]
     public async Task AGivenIdempotencyKeyIsKept()
     {
-        var http = new MockHttp().Json("""{"message":"Bad Gateway"}""", 502).Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json("""{"message":"Bad Gateway"}""", 502).Json(Data(Fixture("legacy_charge")), 201);
 
         await Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, "order-1042", default);
 
@@ -52,7 +52,7 @@ public sealed class RetryTests
     [InlineData(524)]
     public async Task CloudflaresAnswersForAnUnreachableOriginAreRetriedWithTheSameIdempotencyKey(int status)
     {
-        var http = new MockHttp().Text("<html>Cloudflare</html>", status, "text/html").Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Text("<html>Cloudflare</html>", status, "text/html").Json(Data(Fixture("legacy_charge")), 201);
 
         var response = await Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default);
 
@@ -68,7 +68,7 @@ public sealed class RetryTests
     {
         var http = new MockHttp()
             .Json("""{"message":"Server Error"}""", 500)
-            .Json(Data(Fixture("charge")))
+            .Json(Data(Fixture("legacy_charge")))
             .Json("""{"message":"Server Error"}""", 500);
 
         await Transport(http, delays).RequestAsync(HttpMethod.Get, "/v1/charges/k3v9x2m7q8wz", null, null, null, default);
@@ -122,7 +122,7 @@ public sealed class RetryTests
     {
         var http = new MockHttp()
             .Json("""{"message":"A request with this Idempotency-Key is still being processed."}""", 409, ("Retry-After", "1"))
-            .Json(Data(Fixture("charge")), 201, ("Idempotent-Replayed", "true"));
+            .Json(Data(Fixture("legacy_charge")), 201, ("Idempotent-Replayed", "true"));
 
         var response = await Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, "order-1042", default);
 
@@ -208,7 +208,7 @@ public sealed class RetryTests
     {
         var http = new MockHttp()
             .Answer((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new CutOffContent() }))
-            .Json(Data(Fixture("charge")));
+            .Json(Data(Fixture("legacy_charge")));
 
         var response = await Transport(http, delays).RequestAsync(HttpMethod.Get, "/v1/charges/k3v9x2m7q8wz", null, null, null, default);
 
@@ -238,7 +238,7 @@ public sealed class RetryTests
     [Fact]
     public async Task NoIdempotencyKeyIsAddedWhenRetriesAreOff()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);
 
         await Transport(http, delays, maxRetries: 0).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default);
 
@@ -267,7 +267,7 @@ public sealed class RetryTests
     [Fact]
     public async Task TheClientRetriesWithItsOwnSettings()
     {
-        var http = new MockHttp().Json("""{"message":"Service Unavailable"}""", 503).Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json("""{"message":"Service Unavailable"}""", 503).Json(Data(Fixture("legacy_charge")), 201);
 
         var charge = await Client(http, maxRetries: 1, delays: delays).Charges.CreateAsync(new ChargeCreateOptions { Asset = Asset.BTC, Amount = 150m, Currency = Currency.EUR });
 

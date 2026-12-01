@@ -91,7 +91,7 @@ public sealed class RefundRequestTests
             ("status", "refunded"),
             ("confirmations", 2),
             ("completed_at", "2026-09-21T14:30:00.000000Z"),
-            ("refund", Fixture("charge")["refunds"]![0]))));
+            ("refund", Fixture("legacy_charge")["refunds"]![0]))));
 
         Assert.True(refundRequest.IsRefunded);
         Assert.False(refundRequest.IsOpen);
@@ -142,7 +142,7 @@ public sealed class RefundRequestTests
     [Fact]
     public async Task ARefundIsCompletedOnYourWordWithOrWithoutAHash()
     {
-        var refunded = Data(Fixture("refund_request").With(("status", "refunded"), ("refund", Fixture("charge")["refunds"]![0]!.AsObject().With(("confirmed_on_chain_at", null)))));
+        var refunded = Data(Fixture("refund_request").With(("status", "refunded"), ("refund", Fixture("legacy_charge")["refunds"]![0]!.AsObject().With(("confirmed_on_chain_at", null)))));
         var http = new MockHttp().Json(refunded).Json(refunded).Json(refunded);
         var client = Client(http);
 

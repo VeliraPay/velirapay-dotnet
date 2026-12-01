@@ -8,7 +8,7 @@ public sealed class ClientTests
     [Fact]
     public async Task RequestsAreAuthenticatedAndIdentifyTheLibrary()
     {
-        var http = new MockHttp().Json(Fixture("account"));
+        var http = new MockHttp().Json(Fixture("legacy_account"));
 
         await Client(http, appInfo: "MyShop/2.1").Account.RetrieveAsync();
 
@@ -120,7 +120,7 @@ public sealed class ClientTests
     [Fact]
     public async Task RequestsGoToACustomBaseUrl()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")));
 
         await Client(http, baseUrl: "http://localhost:8000/").Charges.RetrieveAsync("k3v9x2m7q8wz");
 
@@ -130,7 +130,7 @@ public sealed class ClientTests
     [Fact]
     public async Task RawRequestsSendParamsAsTheQueryOrTheBody()
     {
-        var http = new MockHttp().Json(ListResponse([])).Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json(ListResponse([])).Json(Data(Fixture("legacy_charge")), 201);
         var client = Client(http);
 
         await client.RequestAsync(HttpMethod.Get, "/v1/charges", new Dictionary<string, object?> { ["status"] = ChargeStatus.Paid, ["per_page"] = 5, ["payment_link"] = null });
@@ -150,7 +150,7 @@ public sealed class ClientTests
     [Fact]
     public async Task ReplayedResponsesAreRecognised()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201, ("Idempotent-Replayed", "true"));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201, ("Idempotent-Replayed", "true"));
         var client = Client(http);
 
         Assert.Null(client.LastResponse);

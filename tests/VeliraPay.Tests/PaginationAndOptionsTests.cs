@@ -31,7 +31,7 @@ public sealed class PaginationAndOptionsTests
     public async Task APageIsWalkedWithForeachAndFetchesTheNextOne()
     {
         var http = new MockHttp()
-            .Json(ListResponse([Fixture("charge")], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
+            .Json(ListResponse([Fixture("legacy_charge")], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
             .Json(ListResponse([ChargeWithId("charge000002")], currentPage: 2, lastPage: 2, perPage: 1, total: 2));
 
         var page = await Client(http).Charges.ListAsync(new ChargeListOptions { PerPage = 1, Page = 1 });
@@ -52,7 +52,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task TheLastPageHasNoNextPage()
     {
-        var http = new MockHttp().Json(ListResponse([Fixture("charge")]));
+        var http = new MockHttp().Json(ListResponse([Fixture("legacy_charge")]));
 
         var page = await Client(http).Charges.ListAsync();
 
@@ -65,7 +65,7 @@ public sealed class PaginationAndOptionsTests
     public async Task TheIteratorStopsOnAPageThatDoesNotMoveForward()
     {
         var http = new MockHttp()
-            .Json(ListResponse([Fixture("charge")], currentPage: 1, lastPage: 3))
+            .Json(ListResponse([Fixture("legacy_charge")], currentPage: 1, lastPage: 3))
             .Json(ListResponse([ChargeWithId("charge000002")], currentPage: 1, lastPage: 3));
         var ids = new List<string>();
 
@@ -98,7 +98,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task APageKeepsWhatItsAnswerSaidUnderMeta()
     {
-        var http = new MockHttp().Json(ListResponse([Fixture("charge")], currentPage: 1, lastPage: 2, perPage: 1, total: 2));
+        var http = new MockHttp().Json(ListResponse([Fixture("legacy_charge")], currentPage: 1, lastPage: 2, perPage: 1, total: 2));
 
         var page = await Client(http).Charges.ListAsync();
 
@@ -132,7 +132,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task AFieldTheLibraryHasNoPropertyForIsSentAsGiven()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201).Json(ListResponse([]));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201).Json(ListResponse([]));
         var client = Client(http);
         var options = new ChargeCreateOptions { Asset = Asset.BTC, Amount = 1m, Currency = Currency.USD };
         options.AddExtraParam("future_field", new Dictionary<string, object?> { ["enabled"] = true, ["limit"] = 3, ["ratio"] = 0.5, ["when"] = new DateOnly(2027, 1, 2) });
@@ -155,7 +155,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task DecimalsAreSentAsStringsWithEveryPlaceAndNoExponent()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);
 
         await Client(http).Charges.RecordRefundAsync("k3v9x2m7q8wz", new RefundOptions { Amount = 0.000000000000000001m, Reason = "Zoë’s <refund> & \"more\"" });
 
@@ -165,7 +165,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task AComputedAmountIsSentWithoutTheTrailingZerosTheApiWouldCountAsPlaces()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201).Json(Data(Fixture("coupon")), 201).Json(ListResponse([]));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201).Json(Data(Fixture("coupon")), 201).Json(ListResponse([]));
         var client = Client(http);
         var total = 49.90m * 1.20m;
 
@@ -189,7 +189,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task ADoubleOrAFloatIsSentWithoutAnExponent()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201).Json(ListResponse([]));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201).Json(ListResponse([]));
         var client = Client(http);
         var options = new ChargeCreateOptions { Asset = Asset.BTC, Amount = 1m, Currency = Currency.USD };
         options.AddExtraParam("small", 0.00005);
@@ -247,5 +247,5 @@ public sealed class PaginationAndOptionsTests
     }
 
     /// <summary>The charge fixture with another id.</summary>
-    private static JsonObject ChargeWithId(string id) => Fixture("charge").With(("id", id));
+    private static JsonObject ChargeWithId(string id) => Fixture("legacy_charge").With(("id", id));
 }

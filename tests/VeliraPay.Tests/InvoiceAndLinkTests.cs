@@ -9,7 +9,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task AnInvoiceIsCreatedWithItsDueDateAsADay()
     {
-        var http = new MockHttp().Json(Data(Fixture("invoice")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_invoice")), 201);
 
         var invoice = await Client(http).Invoices.CreateAsync(new InvoiceCreateOptions
         {
@@ -43,7 +43,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task AnInvoiceIsCreatedWithBillingDetails()
     {
-        var http = new MockHttp().Json(Data(Fixture("invoice")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_invoice")), 201);
 
         await Client(http).Invoices.CreateAsync(new InvoiceCreateOptions
         {
@@ -81,7 +81,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task AnInvoiceAndPaymentLinkWithoutBillingDetailsReadThemAsNullAndFalse()
     {
-        var http = new MockHttp().Json(Data(Fixture("invoice").With(("customer_business_name", null), ("customer_tax_id", null), ("customer_address", null), ("collect_billing_details", false))));
+        var http = new MockHttp().Json(Data(Fixture("legacy_invoice").With(("customer_business_name", null), ("customer_tax_id", null), ("customer_address", null), ("collect_billing_details", false))));
 
         var invoice = await Client(http).Invoices.RetrieveAsync("w7c2h5j9d3kx");
 
@@ -95,7 +95,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task AnInvoiceIsReadIntoTypedProperties()
     {
-        var http = new MockHttp().Json(Data(Fixture("invoice")));
+        var http = new MockHttp().Json(Data(Fixture("legacy_invoice")));
 
         var invoice = await Client(http).Invoices.RetrieveAsync("w7c2h5j9d3kx");
 
@@ -143,8 +143,8 @@ public sealed class InvoiceAndLinkTests
     public async Task AnInvoiceIsCreatedWithTaxOnItsLinesAndADiscountAsDecimalStrings()
     {
         var http = new MockHttp()
-            .Json(Data(Fixture("invoice").With(("amount", "1305.00"), ("subtotal", "1250.00"), ("discount", "125.00"), ("discount_percent", "10.00"), ("tax", "180.00"))), 201)
-            .Json(Data(Fixture("invoice").With(("amount", "1299.00"), ("subtotal", "1250.00"), ("discount", "50.00"), ("tax", "99.00"))), 201);
+            .Json(Data(Fixture("legacy_invoice").With(("amount", "1305.00"), ("subtotal", "1250.00"), ("discount", "125.00"), ("discount_percent", "10.00"), ("tax", "180.00"))), 201)
+            .Json(Data(Fixture("legacy_invoice").With(("amount", "1299.00"), ("subtotal", "1250.00"), ("discount", "50.00"), ("tax", "99.00"))), 201);
         var client = Client(http);
 
         var invoice = await client.Invoices.CreateAsync(new InvoiceCreateOptions
@@ -187,7 +187,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public void AnInvoiceFromBeforeTaxAndDiscountsReadsThemAsNull()
     {
-        var attributes = Fixture("invoice").Without("subtotal", "discount", "discount_percent", "tax");
+        var attributes = Fixture("legacy_invoice").Without("subtotal", "discount", "discount_percent", "tax");
         attributes["items"] = new JsonArray([.. attributes["items"]!.AsArray().Select(item => item!.AsObject().Without("tax_rate"))]);
 
         var invoice = new Invoice(Element(attributes));
@@ -203,7 +203,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task AnInvoiceIsCreatedForAUsernameAloneWithAnExpiryInUtcAndAMessage()
     {
-        var http = new MockHttp().Json(Data(Fixture("invoice").With(("customer_name", "buyer_1042"), ("customer_email", null))), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_invoice").With(("customer_name", "buyer_1042"), ("customer_email", null))), 201);
 
         var invoice = await Client(http).Invoices.CreateAsync(new InvoiceCreateOptions
         {
@@ -224,7 +224,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public void AnInvoiceFromBeforeExpiriesAndMessagesReadsThemAsNull()
     {
-        var invoice = new Invoice(Element(Fixture("invoice").Without("expires_at", "success_message")));
+        var invoice = new Invoice(Element(Fixture("legacy_invoice").Without("expires_at", "success_message")));
 
         Assert.Null(invoice.ExpiresAt);
         Assert.Null(invoice.SuccessMessage);
@@ -234,7 +234,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task AnInvoiceIsSentAndVoided()
     {
-        var http = new MockHttp().Json(Data(Fixture("invoice"))).Json(Data(Fixture("invoice").With(("status", "void"))));
+        var http = new MockHttp().Json(Data(Fixture("legacy_invoice"))).Json(Data(Fixture("legacy_invoice").With(("status", "void"))));
         var client = Client(http);
 
         await client.Invoices.SendAsync("w7c2h5j9d3kx");
@@ -252,7 +252,7 @@ public sealed class InvoiceAndLinkTests
     [Fact]
     public async Task InvoicesAreListedByStatusAndOverdueOnesOnTheirOwn()
     {
-        var http = new MockHttp().Json(ListResponse([Fixture("invoice")])).Json(ListResponse([]));
+        var http = new MockHttp().Json(ListResponse([Fixture("legacy_invoice")])).Json(ListResponse([]));
         var client = Client(http);
 
         var page = await client.Invoices.ListAsync(new InvoiceListOptions { Status = InvoiceStatus.Open });

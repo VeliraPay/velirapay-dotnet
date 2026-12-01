@@ -14,7 +14,7 @@ public sealed class WebhookTests
     [Fact]
     public void ASignedChargeDeliveryIsVerifiedAndParsed()
     {
-        var webhookEvent = Signed("webhook_charge");
+        var webhookEvent = Signed("legacy_webhook_charge");
 
         Assert.Equal("5f0c6f5e-8d1b-4a53-9a57-3c2b1d0e9f87", webhookEvent.Id);
         Assert.Equal("9b1f7a3e-2c4d-4e8f-a6b0-1d2c3e4f5a6b", webhookEvent.EventId);
@@ -55,7 +55,7 @@ public sealed class WebhookTests
     [Fact]
     public void AnAnswerDeliveredBeforeTypesReadsAsShortText()
     {
-        var delivery = Fixture("webhook_charge");
+        var delivery = Fixture("legacy_webhook_charge");
         delivery["data"]!["charge"]!["custom_fields"] = JsonNode.Parse("""[{"label":"Country","value":"GB"}]""");
         var payload = delivery.ToJsonString();
 
@@ -69,7 +69,7 @@ public sealed class WebhookTests
     [Fact]
     public void ADeliveryWithoutTheIpCountryAndNetworkReadsThemAsNull()
     {
-        var delivery = Fixture("webhook_charge");
+        var delivery = Fixture("legacy_webhook_charge");
         var charge = delivery["data"]!["charge"]!.AsObject();
         charge["customer"] = charge["customer"]!.AsObject().Without("ip_country", "ip_asn", "ip_network");
         var payload = delivery.ToJsonString();
@@ -86,7 +86,7 @@ public sealed class WebhookTests
     [Fact]
     public void AChargeThatPaysAnInvoiceCarriesItsNumber()
     {
-        var delivery = Fixture("webhook_charge");
+        var delivery = Fixture("legacy_webhook_charge");
         delivery["data"]!["charge"] = delivery["data"]!["charge"]!.AsObject().With(("payment_link", null), ("invoice", Json("""{"code":"w7c2h5j9d3kx","number":"INV-0042"}""")));
         var payload = delivery.ToJsonString();
 
@@ -102,7 +102,7 @@ public sealed class WebhookTests
     [Fact]
     public void AChargeQuotedAgainInTheCoinThatArrivedCarriesItsFirstQuoteUntrimmed()
     {
-        var delivery = Fixture("webhook_charge").With(("event", "charge.late_payment"));
+        var delivery = Fixture("legacy_webhook_charge").With(("event", "charge.late_payment"));
         delivery["data"]!["charge"] = delivery["data"]!["charge"]!.AsObject().With(
             ("status", "expired"),
             ("fiat_amount", "10.99"),
@@ -138,7 +138,7 @@ public sealed class WebhookTests
     [Fact]
     public void APaymentDetectedDeliveryCarriesTheTransferThatWasSeen()
     {
-        var webhookEvent = Signed("webhook_payment_detected");
+        var webhookEvent = Signed("legacy_webhook_payment_detected");
 
         Assert.True(webhookEvent.Is(EventType.ChargePaymentDetected));
         Assert.True(webhookEvent.Charge?.IsPending);
@@ -157,7 +157,7 @@ public sealed class WebhookTests
     [Fact]
     public void APayoutDeliveryCarriesTheChargeAndItsPayout()
     {
-        var webhookEvent = Signed("webhook_payout");
+        var webhookEvent = Signed("legacy_webhook_payout");
 
         Assert.True(webhookEvent.Is(EventType.PayoutConfirmed));
         Assert.Equal("k3v9x2m7q8wz", webhookEvent.Charge?.Id);
@@ -177,7 +177,7 @@ public sealed class WebhookTests
     [Fact]
     public void APayoutDeliveryCarriesWhatWasSetAsideForNetworkCosts()
     {
-        var delivery = Fixture("webhook_payout").With(("event", "payout.sent"));
+        var delivery = Fixture("legacy_webhook_payout").With(("event", "payout.sent"));
         delivery["data"]!["charge"] = delivery["data"]!["charge"]!.AsObject().With(("asset", "ETH"));
         delivery["data"]!["payout"] = delivery["data"]!["payout"]!.AsObject().With(
             ("status", "sending"),
@@ -203,13 +203,13 @@ public sealed class WebhookTests
     [Fact]
     public void OnlyAPayoutDeliveryCarriesAPayout()
     {
-        Assert.Null(Signed("webhook_charge").Payout);
+        Assert.Null(Signed("legacy_webhook_charge").Payout);
     }
 
     [Fact]
     public void ASignedInvoiceDeliveryIsParsed()
     {
-        var webhookEvent = Signed("webhook_invoice");
+        var webhookEvent = Signed("legacy_webhook_invoice");
 
         Assert.Equal("invoice.paid", webhookEvent.Type);
         Assert.False(webhookEvent.IsLiveMode);
@@ -252,7 +252,7 @@ public sealed class WebhookTests
     [Fact]
     public void AnOlderInvoiceDeliveryAndOneForAnEmailAloneReadTheMissingFieldsAsNull()
     {
-        var delivery = Fixture("webhook_invoice");
+        var delivery = Fixture("legacy_webhook_invoice");
         delivery["data"]!["invoice"] = delivery["data"]!["invoice"]!.AsObject()
             .Without("expires_at", "overdue", "document_url", "success_url", "cancel_url", "success_message", "subtotal", "discount", "discount_percent", "tax")
             .With(("customer_name", null));
@@ -293,7 +293,7 @@ public sealed class WebhookTests
     [Fact]
     public void TheBytesOfTheBodyAreSignedWhetherGivenAsAStringOrBytes()
     {
-        var payload = Payload("webhook_charge").Replace("Pro plan, 1 year", "Zoë’s plan, 1 year", StringComparison.Ordinal);
+        var payload = Payload("legacy_webhook_charge").Replace("Pro plan, 1 year", "Zoë’s plan, 1 year", StringComparison.Ordinal);
         var header = Webhook.GenerateSignatureHeader(payload, Secret);
         var timestamp = DateTimeOffset.FromUnixTimeSeconds(long.Parse(header[2..header.IndexOf(',', StringComparison.Ordinal)], CultureInfo.InvariantCulture));
         var bytes = Encoding.UTF8.GetBytes(payload);
@@ -306,7 +306,7 @@ public sealed class WebhookTests
     [Fact]
     public void AChangedPayloadIsRejected()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var header = Webhook.GenerateSignatureHeader(payload, Secret);
 
         Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(payload.Replace("150.00", "1.00", StringComparison.Ordinal), header, Secret));
@@ -315,7 +315,7 @@ public sealed class WebhookTests
     [Fact]
     public void ASignatureMadeWithAnotherSecretIsRejected()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
 
         var exception = Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(payload, Webhook.GenerateSignatureHeader(payload, "whsec_other"), Secret));
 
@@ -325,7 +325,7 @@ public sealed class WebhookTests
     [Fact]
     public void AnOldSignatureIsRejectedUnlessTheToleranceIsOff()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var header = Webhook.GenerateSignatureHeader(payload, Secret, DateTimeOffset.UtcNow.AddSeconds(-301));
 
         Webhook.VerifySignature(payload, header, Secret, TimeSpan.Zero);
@@ -338,7 +338,7 @@ public sealed class WebhookTests
     [Fact]
     public void ASignatureFromTheFutureIsHeldToTheSameTolerance()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var header = Webhook.GenerateSignatureHeader(payload, Secret, At);
 
         Webhook.VerifySignature(payload, header, Secret, TimeSpan.FromSeconds(300), At.AddSeconds(-300));
@@ -351,7 +351,7 @@ public sealed class WebhookTests
     [Fact]
     public void OneMatchingSignatureAmongSeveralIsEnough()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var parts = Webhook.GenerateSignatureHeader(payload, Secret).Split(',');
 
         var webhookEvent = Webhook.ConstructEvent(payload, $"{parts[0]},v1={new string('0', 64)},{parts[1]}", Secret);
@@ -362,7 +362,7 @@ public sealed class WebhookTests
     [Fact]
     public void DuringASecretRotationEitherSecretVerifiesTheDelivery()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         const string previousSecret = "whsec_previousXw3NcR8vT1mZ5pYs0HdJ4gUe6AoKiVbE";
         var current = Webhook.GenerateSignatureHeader(payload, Secret, At).Split(',');
         var previous = Webhook.GenerateSignatureHeader(payload, previousSecret, At).Split(',');
@@ -381,7 +381,7 @@ public sealed class WebhookTests
     [InlineData("upper case")]
     public void ASignatureOfAnotherLengthOrCaseIsAMismatchRatherThanACrash(string change)
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var parts = Webhook.GenerateSignatureHeader(payload, Secret).Split(',');
         var given = change switch
         {
@@ -399,7 +399,7 @@ public sealed class WebhookTests
     [Fact]
     public void ANegativeSignatureToleranceIsAConfigurationError()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var header = Webhook.GenerateSignatureHeader(payload, Secret, At);
 
         var exception = Assert.Throws<InvalidArgumentException>(() => Webhook.VerifySignature(payload, header, Secret, TimeSpan.FromSeconds(-1), At.AddSeconds(301)));
@@ -419,7 +419,7 @@ public sealed class WebhookTests
     [InlineData("t=1790000000,v1=", "has no v1 signature")]
     public void AMalformedHeaderIsRejected(string? header, string message)
     {
-        var exception = Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(Payload("webhook_charge"), header, Secret));
+        var exception = Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(Payload("legacy_webhook_charge"), header, Secret));
 
         Assert.Contains(message, exception.Message, StringComparison.Ordinal);
     }
@@ -427,7 +427,7 @@ public sealed class WebhookTests
     [Fact]
     public void AHeaderJoinedFromSeveralValuesIsRead()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var parts = Webhook.GenerateSignatureHeader(payload, Secret).Split(',');
 
         Assert.Equal("charge.paid", Webhook.ConstructEvent(payload, $" {parts[0]} , {parts[1]} ", Secret).Type);
@@ -436,7 +436,7 @@ public sealed class WebhookTests
     [Fact]
     public void ATimestampTooLargeForAnyClockIsTooOldRatherThanACrash()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         var signature = Webhook.GenerateSignatureHeader(payload, Secret).Split(',')[1];
 
         var exception = Assert.Throws<SignatureVerificationException>(() => Webhook.ConstructEvent(payload, $"t=99999999999999999999999999,{signature}", Secret));
@@ -450,7 +450,7 @@ public sealed class WebhookTests
     [InlineData(null)]
     public void AMissingSecretIsAConfigurationError(string? secret)
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
 
         Assert.Throws<InvalidArgumentException>(() => Webhook.ConstructEvent(payload, Webhook.GenerateSignatureHeader(payload, string.Empty), secret));
     }
@@ -458,7 +458,7 @@ public sealed class WebhookTests
     [Fact]
     public async Task ARequestBodyStreamIsReadVerifiedAndParsed()
     {
-        var payload = Payload("webhook_charge");
+        var payload = Payload("legacy_webhook_charge");
         using var body = new MemoryStream(Encoding.UTF8.GetBytes(payload));
 
         var webhookEvent = await Webhook.ConstructEventAsync(body, Webhook.GenerateSignatureHeader(payload, Secret), Secret);
@@ -498,7 +498,7 @@ public sealed class WebhookTests
     [Fact]
     public void OtherDeliveriesHaveNoChallengeToAnswer()
     {
-        var webhookEvent = Signed("webhook_charge");
+        var webhookEvent = Signed("legacy_webhook_charge");
 
         Assert.False(webhookEvent.IsVerification);
         Assert.Null(webhookEvent.Challenge);
@@ -520,9 +520,9 @@ public sealed class WebhookTests
     [Fact]
     public void AnEventKeepsWhatItWasSentWith()
     {
-        var webhookEvent = Signed("webhook_charge");
+        var webhookEvent = Signed("legacy_webhook_charge");
 
-        AssertJson(Payload("webhook_charge"), webhookEvent.ToJson());
+        AssertJson(Payload("legacy_webhook_charge"), webhookEvent.ToJson());
         Assert.Equal("live", webhookEvent.Get("mode")?.GetString());
     }
 

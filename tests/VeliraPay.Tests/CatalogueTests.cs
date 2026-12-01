@@ -242,7 +242,7 @@ public sealed class CatalogueTests
         ["type"] = "charge.paid",
         ["details"] = Json("""{"amount":"0.0025"}"""),
         ["created_at"] = "2026-09-20T10:05:41.000000Z",
-        ["charge"] = Fixture("charge"),
+        ["charge"] = Fixture("legacy_charge"),
         ["invoice"] = null,
     };
 }

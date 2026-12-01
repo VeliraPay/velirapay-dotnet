@@ -22,7 +22,7 @@
         <Using Include="Xunit" />
         <Using Include="System.Text.Json" />
         <Using Include="System.Text.Json.Nodes" />
-        <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

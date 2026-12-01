@@ -9,7 +9,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AChargeIsCreated()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);
 
         var charge = await Client(http).Charges.CreateAsync(new ChargeCreateOptions
         {
@@ -31,7 +31,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AChargeIsCreatedWithEverythingAlreadyKnown()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge").With(("success_url", "https://example.com/orders/1042"), ("cancel_url", "https://example.com/cart"), ("success_message", "Thank you."))), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("success_url", "https://example.com/orders/1042"), ("cancel_url", "https://example.com/cart"), ("success_message", "Thank you."))), 201);
 
         var charge = await Client(http).Charges.CreateAsync(new ChargeCreateOptions
         {
@@ -61,25 +61,25 @@ public sealed class ChargeTests
         var http = new MockHttp();
         var client = Client(http);
 
-        http.Json(Data(Fixture("charge")));
+        http.Json(Data(Fixture("legacy_charge")));
         await client.Charges.SendAsync("k3v9x2m7q8wz");
         Assert.Equal(HttpMethod.Post, http.LastRequest.Method);
         Assert.Equal("/v1/charges/k3v9x2m7q8wz/send", http.LastRequest.Path);
 
-        http.Json(Data(Fixture("charge")));
+        http.Json(Data(Fixture("legacy_charge")));
         await client.Charges.AcceptAsync("k3v9x2m7q8wz");
         Assert.Equal("/v1/charges/k3v9x2m7q8wz/accept", http.LastRequest.Path);
 
-        http.Json(Data(Fixture("charge")));
+        http.Json(Data(Fixture("legacy_charge")));
         await client.Charges.SimulateAsync("k3v9x2m7q8wz");
         Assert.Equal("/v1/charges/k3v9x2m7q8wz/simulate", http.LastRequest.Path);
         Assert.Null(http.LastRequest.Body);
 
-        http.Json(Data(Fixture("charge")));
+        http.Json(Data(Fixture("legacy_charge")));
         await client.Charges.SimulateAsync("k3v9x2m7q8wz", new ChargeSimulateOptions());
         Assert.Null(http.LastRequest.Body);
 
-        http.Json(Data(Fixture("charge")));
+        http.Json(Data(Fixture("legacy_charge")));
         await client.Charges.SimulateAsync("k3v9x2m7q8wz", new ChargeSimulateOptions { Amount = 0.001m });
         Assert.Equal("""{"amount":"0.001"}""", http.LastRequest.Body);
     }
@@ -87,7 +87,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AChargeIsReadIntoTypedProperties()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")));
 
         var charge = await Client(http).Charges.RetrieveAsync("k3v9x2m7q8wz");
 
@@ -192,7 +192,7 @@ public sealed class ChargeTests
     [Fact]
     public void AChargeWithANetworkSurchargeSaysSo()
     {
-        var tron = new Charge(Element(Fixture("charge").With(("asset", "USDT_TRON"), ("asset_amount", "52.50"), ("network_surcharge", "2.50"))));
+        var tron = new Charge(Element(Fixture("legacy_charge").With(("asset", "USDT_TRON"), ("asset_amount", "52.50"), ("network_surcharge", "2.50"))));
 
         Assert.Equal(2.50m, tron.NetworkSurcharge);
         Assert.Equal(52.50m, tron.AssetAmount);
@@ -201,7 +201,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AChargeQuotedAgainInTheCoinThatArrivedKeepsItsFirstQuote()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge").With(
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(
             ("status", "expired"),
             ("fiat_amount", "10.99"),
             ("fiat_currency", "USD"),
@@ -234,8 +234,8 @@ public sealed class ChargeTests
     [Fact]
     public void AChargeWithoutProcessingTermsOrAFirstQuoteReadsThemAsNull()
     {
-        var historical = new Charge(Element(Fixture("charge").With(("processing_terms", null), ("switched_from", null))));
-        var older = new Charge(Element(Fixture("charge").Without("processing_terms", "switched_from")));
+        var historical = new Charge(Element(Fixture("legacy_charge").With(("processing_terms", null), ("switched_from", null))));
+        var older = new Charge(Element(Fixture("legacy_charge").Without("processing_terms", "switched_from")));
 
         Assert.Null(historical.ProcessingTerms);
         Assert.Null(historical.SwitchedFrom);
@@ -248,7 +248,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task TheCustomersDetailsAreSentWithANewCharge()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);
 
         await Client(http).Charges.CreateAsync(new ChargeCreateOptions
         {
@@ -277,7 +277,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task ACouponIsAppliedToANewCharge()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge").With(("fiat_amount", "135.00"), ("coupon", "SPRING10"), ("discount_amount", "15.00"))), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("fiat_amount", "135.00"), ("coupon", "SPRING10"), ("discount_amount", "15.00"))), 201);
 
         var charge = await Client(http).Charges.CreateAsync(new ChargeCreateOptions { PaymentLink = "p4n8r2t6y1ua", Asset = Asset.BTC, Coupon = "spring10" });
 
@@ -290,7 +290,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AChargeSentWithoutACustomerObjectTakesItFromTheOlderFields()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge").Without("customer")));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").Without("customer")));
 
         var charge = await Client(http).Charges.RetrieveAsync("k3v9x2m7q8wz");
 
@@ -303,7 +303,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task ACustomerWithoutBillingDetailsReadsThemAsNull()
     {
-        var charge = await Client(new MockHttp().Json(Data(Fixture("charge").With(("customer", Json("""{"email":"ada@example.com","name":null,"business_name":null,"tax_id":null,"address":null}"""))))))
+        var charge = await Client(new MockHttp().Json(Data(Fixture("legacy_charge").With(("customer", Json("""{"email":"ada@example.com","name":null,"business_name":null,"tax_id":null,"address":null}"""))))))
             .Charges.RetrieveAsync("k3v9x2m7q8wz");
 
         Assert.Null(charge.Customer.BusinessName);
@@ -314,7 +314,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task ACustomerSentWithoutTheIpCountryAndNetworkReadsThemAsNull()
     {
-        var attributes = Fixture("charge");
+        var attributes = Fixture("legacy_charge");
         attributes["customer"] = attributes["customer"]!.AsObject().Without("ip_country", "ip_asn", "ip_network");
         var http = new MockHttp().Json(Data(attributes));
 
@@ -353,7 +353,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AttributesTheLibraryDoesNotKnowAreKept()
     {
-        var attributes = Fixture("charge").With(("status", "refunding"), ("network_fee", "0.00001"));
+        var attributes = Fixture("legacy_charge").With(("status", "refunding"), ("network_fee", "0.00001"));
         var http = new MockHttp().Json(Data(attributes));
 
         var charge = await Client(http).Charges.RetrieveAsync("k3v9x2m7q8wz");
@@ -381,7 +381,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task IdsAreEscapedIntoPaths()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge"))).Json(Data(Fixture("charge")));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge"))).Json(Data(Fixture("legacy_charge")));
 
         await Client(http).Charges.RetrieveAsync("../account");
 
@@ -420,7 +420,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task ChargesAreListedWithFilters()
     {
-        var http = new MockHttp().Json(ListResponse([Fixture("charge")], currentPage: 2, lastPage: 3, perPage: 1, total: 3));
+        var http = new MockHttp().Json(ListResponse([Fixture("legacy_charge")], currentPage: 2, lastPage: 3, perPage: 1, total: 3));
 
         var page = await Client(http).Charges.ListAsync(new ChargeListOptions
         {
@@ -456,7 +456,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task AChargeIsCanceled()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge").With(("status", "canceled"))));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("status", "canceled"))));
 
         var charge = await Client(http).Charges.CancelAsync("k3v9x2m7q8wz", new RequestOptions { IdempotencyKey = "cancel-1" });
 
@@ -472,7 +472,7 @@ public sealed class ChargeTests
     [Fact]
     public async Task ARefundIsRecorded()
     {
-        var http = new MockHttp().Json(Data(Fixture("charge")), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);
 
         await Client(http).Charges.RecordRefundAsync("k3v9x2m7q8wz", new RefundOptions { Amount = 0.0005m, Txid = "c1f0e2d3", Reason = "Partial refund" });
 

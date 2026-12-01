@@ -8,7 +8,7 @@ public sealed class AccountTests
     [Fact]
     public async Task TheAccountIsRetrievedWithTheCoinsItAccepts()
     {
-        var http = new MockHttp().Json(Fixture("account"));
+        var http = new MockHttp().Json(Fixture("legacy_account"));
 
         var account = await Client(http).Account.RetrieveAsync();
 
@@ -34,7 +34,7 @@ public sealed class AccountTests
     [Fact]
     public async Task TheBusinessBehindTheAccountIsReadIntoTypedProperties()
     {
-        var http = new MockHttp().Json(Fixture("account"));
+        var http = new MockHttp().Json(Fixture("legacy_account"));
 
         var business = (await Client(http).Account.RetrieveAsync()).Business;
 
@@ -151,7 +151,7 @@ public sealed class AccountTests
     [Fact]
     public async Task TheAccountAndItsPaymentSettingsAreChanged()
     {
-        var data = Fixture("account")["data"]!.AsObject();
+        var data = Fixture("legacy_account")["data"]!.AsObject();
         var http = new MockHttp()
             .Json(new JsonObject { ["data"] = data.With(("display_name", "Acme"), ("plan", Json("""{"name":"pro","fee_percent":"0","pro_ends_at":"2026-12-06T00:00:00.000000Z"}"""))), ["meta"] = Json("""{"mode":"live","accepted_assets":["BTC"]}""") })
             .Json(new JsonObject { ["data"] = data.DeepClone(), ["meta"] = Json("""{"mode":"live","accepted_assets":[]}""") });
