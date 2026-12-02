@@ -816,13 +816,13 @@ A failed request throws an exception carrying the API's message. They all extend
 | `AuthenticationException` | The API key is missing, wrong or revoked (401). |
 | `PermissionException` | The API key may not do this (403): a restricted key without the permission the endpoint needs, or a key used from an IP address it does not allow. The message names which. |
 | `NotFoundException` | The object does not exist, or belongs to the other mode (404). |
-| `ConflictException` | The object cannot make that change (409), such as canceling a charge that is no longer pending or accepting one that is neither underpaid nor late, or an idempotency key reused for a different request. `WasReplayed` is true when it answers a write that already succeeded but whose answer carried a secret ([Retries and idempotency](#retries-and-idempotency)). |
+| `ConflictException` | The object cannot make that change (409), such as canceling a charge that is no longer pending or accepting one that is neither underpaid nor late, or an idempotency key reused for a different request. `WasReplayed` is true when it answers a write that already succeeded but whose answer carried a secret ([Retries and idempotency](#retries-and-idempotency)). `IdempotencyKey` is the key the request was sent with. |
 | `ValidationException` | The request has invalid fields (422). `Errors` lists them by field, and `FirstError("amount")` gives the first message for one. |
 | `RateLimitException` | Too many requests (429), including emails to customers and charges past their limits. `RetryAfter` says how long to wait. |
 | `ServerException` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
 | `InvalidRequestException` | Any other answer that is not a success, such as a 400. |
 | `UnexpectedResponseException` | A successful answer the library cannot read. |
-| `ConnectionException` | The API could not be reached, or did not answer in time, after any retries. |
+| `ConnectionException` | The API could not be reached, or did not answer in time, after any retries. `IdempotencyKey` is the key a write was sent with, to repeat it safely. |
 | `SignatureVerificationException` | A webhook's signature is missing, does not match, or is too old. |
 | `InvalidArgumentException` | The library was given something it cannot use, such as an API key that does not start with `vp_live_` or `vp_test_`. |
 
@@ -865,6 +865,8 @@ What the API does with a key:
 - A request holds its key for up to three minutes while it is processed; another one with the same key in that time gets a 409 with `Retry-After: 1`, which the library waits out and retries.
 - The API accepts at most 255 bytes. The library requires printable ASCII, where each character is one byte, and rejects blank or non-ASCII values with `InvalidArgumentException` before sending a request.
 
+When the API still cannot be reached after the retries, a write may have been carried out all the same, so the `ConnectionException`'s `IdempotencyKey` holds the key it was sent with, the one the library made up included: repeating the call with `new RequestOptions { IdempotencyKey = exception.IdempotencyKey }` is safe, and gets the first request's answer if it succeeded.
+
 An answer that carries a secret is never stored: creating an API key (`ApiKeys.CreateAsync()`) and adding a webhook endpoint (`WebhookEndpoints.CreateAsync()`) or rotating its secret (`RotateSecretAsync()`) succeed once, and a repeat with the same key, the library's own retry after a lost answer included, throws a `ConflictException` whose `WasReplayed` is true. The write landed, but its secret is gone, so recover rather than repeat with a new key:
 
 - **An API key:** list the keys, revoke the one you never saw, and create another.
@@ -882,6 +884,8 @@ catch (ConflictException exception) when (exception.WasReplayed)
     // and CreatedAt tell it apart, revoke it, and create another under a new idempotency key.
 }
 ```
+
+Revoking an API key (`ApiKeys.RevokeAsync()`) or removing a member (`Members.RemoveAsync()`) is not replayed either, since who may do it is decided on every request: a repeat with the same key, the library's own retry after a lost answer included, is answered with a conflict whose `WasReplayed` is true, which these two methods take as done and return normally, while `UpdateAsync()` on either still throws it, so read the object again.
 
 ## Test mode
 

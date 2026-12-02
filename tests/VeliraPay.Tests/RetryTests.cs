@@ -214,6 +214,76 @@ public sealed class RetryTests
     }
 
     [Fact]
+    public async Task AConflictCarriesTheIdempotencyKeyTheRequestWasSentWith()
+    {
+        var http = new MockHttp()
+            .Json("""{"message":"A request with this Idempotency-Key is still being processed."}""", 409, ("Retry-After", "11"))
+            .Json("""{"message":"This Idempotency-Key was already used for a different request."}""", 409)
+            .Json("""{"message":"Conflict."}""", 409);
+
+        var madeUp = await Assert.ThrowsAsync<ConflictException>(() => Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default));
+        var given = await Assert.ThrowsAsync<ConflictException>(() => Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, "order-1042", default));
+        var read = await Assert.ThrowsAsync<ConflictException>(() => Transport(http, delays).RequestAsync(HttpMethod.Get, "/v1/charges", null, null, null, default));
+
+        Assert.NotNull(madeUp.IdempotencyKey);
+        Assert.Equal(http.Requests[0].Header("Idempotency-Key"), madeUp.IdempotencyKey);
+        Assert.Equal("order-1042", given.IdempotencyKey);
+        Assert.Null(read.IdempotencyKey);
+    }
+
+    [Fact]
+    public async Task AReplayedConflictFromTheClientCarriesTheKeyItsRetryWasSentWith()
+    {
+        var http = new MockHttp()
+            .Throw(new HttpRequestException("An error occurred while sending the request.", new IOException("The response ended prematurely.")))
+            .Json(
+                """{"message":"A request with this Idempotency-Key already succeeded. Its answer carried a secret, which is shown once and not kept, so it cannot be replayed."}""",
+                409,
+                ("Idempotent-Replayed", "true"));
+
+        var exception = await Assert.ThrowsAsync<ConflictException>(() => Client(http, maxRetries: 1, delays: delays).ApiKeys.CreateAsync(new ApiKeyCreateOptions { Name = "Shop server" }));
+
+        Assert.True(exception.WasReplayed);
+        Assert.NotNull(exception.IdempotencyKey);
+        Assert.Equal(http.Requests[1].Header("Idempotency-Key"), exception.IdempotencyKey);
+    }
+
+    [Fact]
+    public async Task AWriteThatGotNoAnswerCarriesTheIdempotencyKeyToRepeatItUnder()
+    {
+        var failure = new HttpRequestException("Connection refused (api.velirapay.com:443)");
+        var http = new MockHttp().Throw(failure).Throw(failure).Throw(failure).Throw(failure).Throw(failure);
+
+        var madeUp = await Assert.ThrowsAsync<ConnectionException>(() => Transport(http, delays, maxRetries: 2).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default));
+        var given = await Assert.ThrowsAsync<ConnectionException>(() => Transport(http, delays, maxRetries: 0).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, "order-1042", default));
+        var unkeyed = await Assert.ThrowsAsync<ConnectionException>(() => Transport(http, delays, maxRetries: 0).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default));
+
+        Assert.NotNull(madeUp.IdempotencyKey);
+        Assert.All(http.Requests.Take(3), request => Assert.Equal(madeUp.IdempotencyKey, request.Header("Idempotency-Key")));
+        Assert.Equal("order-1042", given.IdempotencyKey);
+        Assert.Null(unkeyed.IdempotencyKey);
+        Assert.Null(http.Requests[4].Header("Idempotency-Key"));
+    }
+
+    [Fact]
+    public async Task AReadThatGotNoAnswerCarriesNoIdempotencyKey()
+    {
+        var http = new MockHttp().Throw(new HttpRequestException("Connection refused"));
+
+        var exception = await Assert.ThrowsAsync<ConnectionException>(() => Transport(http, delays, maxRetries: 0).RequestAsync(HttpMethod.Get, "/v1/charges", null, null, null, default));
+
+        Assert.Null(exception.IdempotencyKey);
+    }
+
+    [Fact]
+    public void TheExceptionsMadeWithoutAnIdempotencyKeyCarryNone()
+    {
+        Assert.Null(new ConnectionException("Could not reach the VeliraPay API.").IdempotencyKey);
+        Assert.Null(new ConflictException("Conflict.", new ApiResponse(409, new Dictionary<string, IReadOnlyList<string>>(), "{}")).IdempotencyKey);
+        Assert.Null(((ConflictException)ApiException.FromResponse(new ApiResponse(409, new Dictionary<string, IReadOnlyList<string>>(), "{}"))).IdempotencyKey);
+    }
+
+    [Fact]
     public async Task NetworkErrorsAreRetriedUntilTheLimit()
     {
         var failure = new HttpRequestException("Connection refused (api.velirapay.com:443)");

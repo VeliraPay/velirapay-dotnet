@@ -70,7 +70,7 @@ internal sealed class HttpTransport
             {
                 if (attempt >= maxRetries)
                 {
-                    throw new ConnectionException($"Could not reach the VeliraPay API: {Reason(exception)}", exception);
+                    throw new ConnectionException($"Could not reach the VeliraPay API: {Reason(exception)}", exception, idempotencyKey);
                 }
 
                 await delay(Backoff(attempt++), cancellationToken).ConfigureAwait(false);
@@ -89,7 +89,7 @@ internal sealed class HttpTransport
 
             if (wait is null)
             {
-                throw ApiException.FromResponse(response);
+                throw ApiException.FromResponse(response, idempotencyKey);
             }
 
             await delay(wait.Value, cancellationToken).ConfigureAwait(false);
