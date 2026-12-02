@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.13 - 2026-12-02
 
 - A `JsonNode` (`JsonValue`, `JsonObject` or `JsonArray`) given to `AddExtraParam()` on list options, or to `RequestAsync()` for a GET, is sent in the query string as a `JsonElement` is, rather than refused with an `InvalidArgumentException`.
 - `ApiKeys.RevokeAsync()` and `Members.RemoveAsync()` return normally when repeated with the same idempotency key after their answer was lost, as the library's own retry does: the API keeps no answer for them and replies with a replayed conflict saying the first request succeeded, which threw a `ConflictException` though the key was revoked or the member removed.
