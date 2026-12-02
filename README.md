@@ -108,7 +108,7 @@ var currencies = coins.Currencies; // ["USD", "EUR", "GBP", …], the currencies
 
 Without `Currency`, prices are in your account's default currency.
 
-No charge, payment link or invoice can ask for less than the lowest price of its currency: 0.50 in USD, EUR, GBP and CHF, 0.70 CAD, 0.80 AUD and 25.00 TRY, below which a payment would be mostly network fees. USDT and USDC on Ethereum also start at 10 of the token, because paying one out costs enough in gas that a smaller payment would leave you little; that minimum is in the coin, so `MinimumPrice` moves a little with the market. Below either, `Charges.CreateAsync()` throws a `ValidationException`.
+No charge, payment link or invoice can ask for less than the lowest price of its currency: 0.50 in USD, EUR, GBP and CHF, 0.70 CAD, 0.80 AUD and 25.00 TRY, below which a payment would be mostly network fees. Some coins start higher: USDT and USDC on Ethereum where the gas of paying one out stays within the limit on network costs, at today's gas price and never above 10 of the token, and Bitcoin, Litecoin, Dogecoin and Bitcoin Cash where the payout's own network fee does. `MinimumPrice` is the figure to check for each coin; a coin's own minimum is in the coin, so it moves a little with the market. Below either, `Charges.CreateAsync()` throws a `ValidationException`.
 
 A coin with a `NetworkSurcharge`, such as USDT on Tron (2.50 USDT), asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and a refund cannot include it. A charge in such a coin counts it in `AssetAmount` and gives it again as `charge.NetworkSurcharge`.
 
@@ -418,7 +418,7 @@ foreach (var coin in await velirapay.Payouts.SummaryAsync())
 }
 ```
 
-Your share pays the network costs of forwarding it. Where their exact amount is unknown when a payout goes out, for ETH and the other EVM chains' own coins and TRX, an estimate is set aside from your share first, and `payout.MerchantNetworkReserve` says what became of it, in the payout's coin: `Reserved` is what was set aside, `PayoutCost` what forwarding cost, `SweepBudget` and `SweepCost` what was allowed for and spent sweeping VeliraPay's fee to its cold wallet afterwards, `SweepAvailable` what is left of that budget, `Held` what is still held for you, and `Residual` what was not used once every cost is known. `PayoutCost`, `SweepCost` and `Residual` are `null` until known. The residual is not sent back: VeliraPay keeps it as part of the payout's network cost, as the [settlement terms](https://velirapay.com/docs/settlement) say. `MerchantNetworkReserve` is `null` for older charges, Bitcoin, Litecoin, Dogecoin and Bitcoin Cash payouts, USDT and USDC paid out through forwarders, and payouts not sent yet.
+Your share pays the network costs of forwarding it. Where their exact amount is unknown when a payout goes out, for ETH and the other EVM chains' own coins and TRX, an estimate is set aside from your share first, and `payout.MerchantNetworkReserve` says what became of it, in the payout's coin: `Reserved` is what was set aside, `PayoutCost` what forwarding cost, `SweepBudget` and `SweepCost` what was allowed for and spent sweeping VeliraPay's fee to its cold wallet afterwards, `SweepAvailable` what is left of that budget, `Held` what is still held for you, and `Residual` what was not used once every cost is known. `PayoutCost`, `SweepCost` and `Residual` are `null` until known. The residual is not sent back: VeliraPay keeps it as part of the payout's network cost, as the [settlement terms](https://velirapay.com/docs/settlement) say. `MerchantNetworkReserve` is `null` for any payout with no recorded reserve: older charges, payouts not sent yet, coins paid out through forwarders (USDT and USDC, and BNB, POL and ETH on Base and Arbitrum One received at one, as new charges in them are), and every other coin.
 
 ## Payout addresses
 
@@ -570,7 +570,7 @@ foreach (var attempt in delivery.AttemptLog)
 var body = delivery.Payload; // the JSON body it carried, or null for a key without events:read
 ```
 
-A key with the sensitive `webhook_endpoints:write` permission can also add and change them, up to 10 per mode. A new endpoint is sent its verification challenge at once, and the answer that adds it, or rotates its secret, is the only one that carries the signing secret:
+A key with the sensitive `webhook_endpoints:write` permission can also add and change them, up to 10 per mode and 3 on one host. A new endpoint is sent its verification challenge at once, and the answer that adds it, or rotates its secret, is the only one that carries the signing secret:
 
 ```csharp
 var endpoint = await velirapay.WebhookEndpoints.CreateAsync(new WebhookEndpointCreateOptions
@@ -697,7 +697,7 @@ A new key is made in the mode of the key that makes it, up to 10 active keys per
 
 ## Members and invitations
 
-Reading members and invitations needs the sensitive `members:read` permission, and changing them `members:write`. Changes are made in the name of whoever made the key.
+Reading members and invitations needs the sensitive `members:read` permission, and changing them `members:write`. Changes are made in the name of the member the key acts for: whoever made it, or whoever last gave it a sensitive permission it did not have.
 
 ```csharp
 foreach (var member in await velirapay.Members.ListAsync()) // oldest first
@@ -707,17 +707,17 @@ foreach (var member in await velirapay.Members.ListAsync()) // oldest first
 
 await velirapay.Invitations.CreateAsync(new InvitationCreateOptions { Email = "grace@example.com", Role = MemberRole.Admin });
 await velirapay.Members.UpdateAsync("3", new MemberUpdateOptions { Role = MemberRole.Finance });
-await velirapay.Members.RemoveAsync("3"); // which also revokes the keys they made
+await velirapay.Members.RemoveAsync("3"); // which also revokes the keys acting for them
 
 var pending = await velirapay.Invitations.ListAsync();
 await velirapay.Invitations.CancelAsync(pending[0].Id);
 ```
 
-Invitations and role changes take `MemberRole.Admin`, `Finance`, `Support` or `Viewer`; nobody is made an owner, and owners are never changed or removed this way. A key an owner or an admin made can invite people and cancel invitations, and only a key an owner made can change a role or remove a member.
+Invitations and role changes take `MemberRole.Admin`, `Finance`, `Support` or `Viewer`; nobody is made an owner, and owners are never changed or removed this way. A key acting for an owner or an admin can invite people and cancel invitations, and only one acting for an owner can change a role or remove a member. The member's role is checked on every request, so a key stops being able to once they no longer have it.
 
 ## Pro
 
-Pro keeps no fee on any payment. A live key with `billing:write`, which full access includes, can start paying for a month of it in crypto:
+Pro takes a processing fee of 0.25% rather than the Free plan's 1.75%; `account.FeePercent` gives the account's own. A live key with `billing:write`, which full access includes, can start paying for a month of it in crypto:
 
 ```csharp
 var payment = await velirapay.Billing.StartProPaymentAsync(new ProPaymentOptions { Asset = Asset.BTC });

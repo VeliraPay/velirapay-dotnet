@@ -29,7 +29,7 @@ public sealed class InvitationService : Service
         }
     }
 
-    /// <summary>Email someone an invitation to join as an "admin", "finance", "support" or "viewer", in the name of whoever made the API key.</summary>
+    /// <summary>Email someone an invitation to join as an "admin", "finance", "support" or "viewer", in the name of the member the API key acts for.</summary>
     /// <param name="options">The invitation.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

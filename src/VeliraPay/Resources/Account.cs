@@ -143,7 +143,7 @@ public sealed class Account : ApiResource
     /// <summary>The coins the account can be paid in right now, in that mode.</summary>
     public IReadOnlyList<string> AcceptedAssets { get; }
 
-    /// <summary>Whether the account is on Pro, which keeps no fee.</summary>
+    /// <summary>Whether the account is on Pro, which keeps a smaller fee; <see cref="FeePercent"/> gives it.</summary>
     public bool IsPro => Plan == PlanName.Pro;
 
     /// <summary>Whether this is an organization rather than a personal account.</summary>

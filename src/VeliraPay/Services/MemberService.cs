@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace VeliraPay;
 
-/// <summary>The /v1/members endpoints. Reading needs the sensitive members:read; changing a role or removing someone needs members:write on a key an owner made.</summary>
+/// <summary>The /v1/members endpoints. Reading needs the sensitive members:read; changing a role or removing someone needs members:write on a key acting for a current owner.</summary>
 public sealed class MemberService : Service
 {
     internal MemberService(HttpTransport transport)
@@ -41,7 +41,7 @@ public sealed class MemberService : Service
         return new Member(await RequestAsync(HttpMethod.Patch, Path("/v1/members/{id}", id), options, requestOptions, cancellationToken).ConfigureAwait(false));
     }
 
-    /// <summary>Remove a member, which also revokes the API keys they made. An owner is never removed this way.</summary>
+    /// <summary>Remove a member, which also revokes the API keys acting for them. An owner is never removed this way.</summary>
     /// <param name="id">The member's id.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

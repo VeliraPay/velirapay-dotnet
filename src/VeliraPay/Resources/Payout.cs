@@ -75,8 +75,8 @@ public sealed class Payout : ApiResource
 
     /// <summary>
     /// What was set aside from the merchant's share for network costs whose exact amount is unknown when the payout goes out:
-    /// ETH and the other EVM chains' own coins and TRX. Null for older charges, Bitcoin, Litecoin, Dogecoin
-    /// and Bitcoin Cash payouts, USDT and USDC paid out through forwarders, and payouts not sent yet.
+    /// ETH and the other EVM chains' own coins and TRX. Null for any payout with no recorded reserve: older charges, payouts not sent yet,
+    /// coins paid out through forwarders (USDT and USDC, and BNB, POL and ETH on Base and Arbitrum One received at one), and every other coin.
     /// </summary>
     public NetworkReserve? MerchantNetworkReserve { get; }
 
