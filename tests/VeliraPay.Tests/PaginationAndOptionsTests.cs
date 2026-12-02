@@ -153,6 +153,22 @@ public sealed class PaginationAndOptionsTests
     }
 
     [Fact]
+    public async Task AJsonNodeIsSentInAQueryStringAsInABody()
+    {
+        var http = new MockHttp().Json(ListResponse([]));
+        var options = new ChargeListOptions();
+        options.AddExtraParam("status", JsonValue.Create("paid"));
+        options.AddExtraParam("filter", new JsonObject { ["min"] = 1.5m, ["test"] = false, ["skipped"] = null });
+        options.AddExtraParam("tags", new JsonArray("a", "b"));
+
+        await Client(http).Charges.ListAsync(options);
+
+        Assert.Equal(
+            new Dictionary<string, string> { ["status"] = "paid", ["filter[min]"] = "1.5", ["filter[test]"] = "0", ["tags[0]"] = "a", ["tags[1]"] = "b" },
+            http.LastRequest.QueryParameters);
+    }
+
+    [Fact]
     public async Task DecimalsAreSentAsStringsWithEveryPlaceAndNoExponent()
     {
         var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);

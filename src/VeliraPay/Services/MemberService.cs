@@ -46,5 +46,5 @@ public sealed class MemberService : Service
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task RemoveAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
-        => RespondAsync(HttpMethod.Delete, Path("/v1/members/{id}", id), null, requestOptions, cancellationToken);
+        => DeleteNeverReplayedAsync(Path("/v1/members/{id}", id), requestOptions, cancellationToken);
 }

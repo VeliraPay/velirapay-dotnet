@@ -177,6 +177,42 @@ public sealed class RetryTests
         Assert.Single(delays);
     }
 
+    [Theory]
+    [InlineData("api key")]
+    [InlineData("member")]
+    public async Task ARemovalWhoseAnswerIsNeverKeptSucceedsWhenRetriedAfterItsAnswerWasLost(string removal)
+    {
+        var http = new MockHttp()
+            .Throw(new HttpRequestException("An error occurred while sending the request.", new IOException("The response ended prematurely.")))
+            .Json(
+                """{"message":"A request with this Idempotency-Key already succeeded. Its answer depends on what the caller may see, so it is not kept: read the object again."}""",
+                409,
+                ("Idempotent-Replayed", "true"));
+        var client = Client(http, maxRetries: 1, delays: delays);
+
+        await (removal == "api key" ? client.ApiKeys.RevokeAsync("7") : client.Members.RemoveAsync("3"));
+
+        Assert.Equal(2, http.Requests.Count);
+        Assert.All(http.Requests, request => Assert.Equal(HttpMethod.Delete, request.Method));
+        Assert.NotNull(http.Requests[0].Header("Idempotency-Key"));
+        Assert.Equal(http.Requests[0].Header("Idempotency-Key"), http.Requests[1].Header("Idempotency-Key"));
+        Assert.True(client.LastResponse!.WasReplayed);
+    }
+
+    [Fact]
+    public async Task AConflictThatIsNoReplayStillStopsARemovalAndAReplayedChangeStillThrows()
+    {
+        var http = new MockHttp()
+            .Json("""{"message":"This Idempotency-Key was already used for a different request."}""", 409)
+            .Json("""{"message":"This Idempotency-Key was already used for a different request."}""", 409)
+            .Json("""{"message":"A request with this Idempotency-Key already succeeded. Its answer depends on what the caller may see, so it is not kept: read the object again."}""", 409, ("Idempotent-Replayed", "true"));
+        var client = Client(http, delays: delays);
+
+        Assert.False((await Assert.ThrowsAsync<ConflictException>(() => client.ApiKeys.RevokeAsync("7", new RequestOptions { IdempotencyKey = "revoke-7" }))).WasReplayed);
+        Assert.False((await Assert.ThrowsAsync<ConflictException>(() => client.Members.RemoveAsync("3", new RequestOptions { IdempotencyKey = "remove-3" }))).WasReplayed);
+        Assert.True((await Assert.ThrowsAsync<ConflictException>(() => client.Members.UpdateAsync("3", new MemberUpdateOptions { Role = MemberRole.Viewer }, new RequestOptions { IdempotencyKey = "role-3" }))).WasReplayed);
+    }
+
     [Fact]
     public async Task NetworkErrorsAreRetriedUntilTheLimit()
     {

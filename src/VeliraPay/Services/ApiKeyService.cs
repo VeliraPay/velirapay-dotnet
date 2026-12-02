@@ -63,5 +63,5 @@ public sealed class ApiKeyService : Service
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task RevokeAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
-        => RespondAsync(HttpMethod.Delete, Path("/v1/api-keys/{id}", id), null, requestOptions, cancellationToken);
+        => DeleteNeverReplayedAsync(Path("/v1/api-keys/{id}", id), requestOptions, cancellationToken);
 }

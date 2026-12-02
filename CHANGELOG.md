@@ -4,6 +4,8 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 
 ## Unreleased
 
+- A `JsonNode` (`JsonValue`, `JsonObject` or `JsonArray`) given to `AddExtraParam()` on list options, or to `RequestAsync()` for a GET, is sent in the query string as a `JsonElement` is, rather than refused with an `InvalidArgumentException`.
+- `ApiKeys.RevokeAsync()` and `Members.RemoveAsync()` return normally when repeated with the same idempotency key after their answer was lost, as the library's own retry does: the API keeps no answer for them and replies with a replayed conflict saying the first request succeeded, which threw a `ConflictException` though the key was revoked or the member removed.
 - Corrected docs: `PlanName.Pro` and `Account.IsPro` no longer say Pro keeps no fee, since it takes a smaller one, which `Account.FeePercent` gives. `MemberService` and `InvitationService` say a change is made for the member the key acts for, whose current role is checked, rather than whoever made it, and that removing a member revokes the keys acting for them. `Payout.MerchantNetworkReserve` is null for any payout with no recorded reserve, the coins received at forwarders included.
 
 ## 0.2.12 - 2026-11-29

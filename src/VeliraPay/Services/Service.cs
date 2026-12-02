@@ -22,6 +22,22 @@ public abstract class Service
     private protected Task<ApiResponse> RespondAsync(HttpMethod method, string path, BaseOptions? body, RequestOptions? requestOptions, CancellationToken cancellationToken)
         => Transport.RequestAsync(method, path, null, body?.Parameters, requestOptions?.IdempotencyKey, cancellationToken);
 
+    /// <summary>
+    /// Send a removal whose answer the API never keeps, since who may make it is decided on every request. Repeated with the same idempotency key,
+    /// as a retry after a lost answer is, it is answered with a replayed conflict saying the earlier request already succeeded: the removal is done.
+    /// </summary>
+    private protected async Task DeleteNeverReplayedAsync(string path, RequestOptions? requestOptions, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RespondAsync(HttpMethod.Delete, path, null, requestOptions, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConflictException exception) when (exception.WasReplayed)
+        {
+            // The earlier request with this key removed it, which is what was asked.
+        }
+    }
+
     /// <summary>Fetch one page of a list.</summary>
     private protected async Task<Page<T>> PageAsync<T>(string path, IReadOnlyList<KeyValuePair<string, object?>> query, Func<JsonElement, T> hydrate, CancellationToken cancellationToken)
         where T : ApiResource

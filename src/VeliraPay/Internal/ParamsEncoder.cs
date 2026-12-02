@@ -191,6 +191,9 @@ internal static class ParamsEncoder
             case JsonElement element:
                 AppendQuery(pairs, name, Plain(element), depth + 1);
                 return;
+            case JsonNode node:
+                AppendQuery(pairs, name, JsonValues.Write(writer => node.WriteTo(writer)), depth + 1);
+                return;
             case BaseOptions options:
                 AppendEntries(pairs, name, options.Parameters, depth);
                 return;
