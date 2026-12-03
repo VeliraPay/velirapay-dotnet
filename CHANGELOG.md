@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- `PaymentLinkListOptions` gains `AcceptingPayments`: `true` for only the links a customer can pay on right now, `false` for only those that cannot (archived, past `expires_at` or at `max_payments`).
+- `Overview.ActivePaymentLinks` now counts only the links a customer can pay on right now, as its summary already said: the API counted every link with the status active.
+
 ## 0.2.13 - 2026-12-02
 
 - A `JsonNode` (`JsonValue`, `JsonObject` or `JsonArray`) given to `AddExtraParam()` on list options, or to `RequestAsync()` for a GET, is sent in the query string as a `JsonElement` is, rather than refused with an `InvalidArgumentException`.

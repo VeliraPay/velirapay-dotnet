@@ -156,6 +156,9 @@ public sealed class PaymentLinkListOptions : ListOptions
     /// <summary>Only links in this state, one of the <see cref="PaymentLinkStatus"/> values.</summary>
     public string? Status { get => Get<string>("status"); set => Set("status", value); }
 
+    /// <summary>True for only the links a customer can pay on right now, false for only those that cannot: archived, past expires_at or at max_payments.</summary>
+    public bool? AcceptingPayments { get => Get<bool?>("accepting_payments"); set => Set("accepting_payments", value); }
+
     /// <summary>Part of a link's title.</summary>
     public string? Search { get => Get<string>("search"); set => Set("search", value); }
 }
