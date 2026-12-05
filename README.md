@@ -723,7 +723,7 @@ Pro takes a processing fee of 0.25% rather than the Free plan's 1.75%; `account.
 var payment = await velirapay.Billing.StartProPaymentAsync(new ProPaymentOptions { Asset = Asset.BTC });
 
 var checkout = payment.CheckoutUrl; // where to pay it, with Price, Currency, AssetAmount and ExpiresAt
-var isNew = payment.Started;        // false when a payment in that coin was already waiting, which is given instead
+var isNew = payment.Started;        // false when a payment already waiting is given instead: in that coin, or in its own once something was sent to it
 ```
 
 ## What the client covers

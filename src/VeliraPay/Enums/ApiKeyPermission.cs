@@ -1,7 +1,8 @@
 namespace VeliraPay;
 
 /// <summary>
-/// What a restricted API key may do. Full access gives every permission but the sensitive ones, which a key only has when it is made with them ticked:
+/// What a restricted API key may do. Full access gives every permission but the sensitive ones, which a key only has when they are ticked,
+/// whether it is made with them or given them later through <see cref="ApiKeyService.UpdateAsync"/>:
 /// <see cref="ActivityRead"/>, <see cref="AccountWrite"/>, <see cref="PaymentSettingsWrite"/>, <see cref="PayoutAddressesWrite"/>,
 /// <see cref="WebhookEndpointsWrite"/>, <see cref="ApiKeysRead"/>, <see cref="ApiKeysWrite"/>, <see cref="MembersRead"/> and <see cref="MembersWrite"/>.
 /// </summary>

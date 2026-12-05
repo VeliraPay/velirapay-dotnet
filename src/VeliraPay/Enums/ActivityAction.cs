@@ -210,10 +210,4 @@ public static class ActivityAction
 
     /// <summary>The account's Claude organization was unlinked. Sensitive.</summary>
     public const string ClaudeUnlinked = "claude.unlinked";
-
-    /// <summary>The account connected its books in Xero or QuickBooks, where its payments are then booked. Sensitive.</summary>
-    public const string AccountingConnected = "accounting.connected";
-
-    /// <summary>The account's books were disconnected. Sensitive.</summary>
-    public const string AccountingDisconnected = "accounting.disconnected";
 }

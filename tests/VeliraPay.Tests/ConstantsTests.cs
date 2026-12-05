@@ -74,7 +74,7 @@ public sealed class ConstantsTests
                 "auth.app_disconnected", "chat.connected", "chat.updated", "chat.removed", "chat.disabled", "sanctions.matched", "sanctions.accepted",
                 "sanctions.return_requested", "auth.social_connected", "auth.social_disconnected",
                 "team.created", "team.deleted", "auth.account_deleted", "auth.recovery_codes_regenerated", "auth.recovery_code_used",
-                "data.exported", "auth.data_exported", "claude.linked", "claude.unlinked", "accounting.connected", "accounting.disconnected",
+                "data.exported", "auth.data_exported", "claude.linked", "claude.unlinked",
             ],
             Values(typeof(ActivityAction)));
         Assert.Equal("team.second_factor_requirement_changed", ActivityAction.SecondFactorRequirementChanged);
@@ -93,7 +93,7 @@ public sealed class ConstantsTests
             "auth.email_changed", "auth.email_change_undone", "auth.passkey_added", "auth.passkey_removed", "member.invitation_canceled", "webhook.disabled",
             "auth.app_connected", "auth.app_disconnected", "chat.disabled", "sanctions.matched", "sanctions.accepted", "sanctions.return_requested",
             "auth.social_connected", "auth.social_disconnected", "team.deleted", "auth.account_deleted", "auth.recovery_codes_regenerated",
-            "auth.recovery_code_used", "data.exported", "auth.data_exported", "claude.linked", "claude.unlinked", "accounting.connected", "accounting.disconnected",
+            "auth.recovery_code_used", "data.exported", "auth.data_exported", "claude.linked", "claude.unlinked",
         ];
 
         Assert.Equal([.. sensitive.Order(StringComparer.Ordinal)], MarkedSensitive(typeof(ActivityAction)).Order(StringComparer.Ordinal));

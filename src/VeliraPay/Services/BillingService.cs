@@ -8,7 +8,11 @@ public sealed class BillingService : Service
     {
     }
 
-    /// <summary>Start paying for a month of Pro in a coin, answering with the checkout to pay it on, or with the payment already waiting in that coin.</summary>
+    /// <summary>
+    /// Start paying for a month of Pro in a coin, answering with the checkout to pay it on, or with the payment already waiting in that coin.
+    /// One waiting in another coin is replaced only while nothing was sent to it; once something was, it is answered instead, in its own coin,
+    /// so read <see cref="ProPayment.Asset"/> and <see cref="ProPayment.AssetAmount"/> from the answer.
+    /// </summary>
     /// <param name="options">The coin to pay in.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
