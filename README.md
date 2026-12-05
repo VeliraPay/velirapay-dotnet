@@ -447,7 +447,7 @@ var detected = await velirapay.Events.ListAsync(new EventListOptions { Type = Ev
 var paidEvent = await velirapay.Events.RetrieveAsync("9b1f7a3e-2c4d-4e8f-a6b0-1d2c3e4f5a6b");
 var isPaid = paidEvent.Is(EventType.ChargePaid);
 var details = paidEvent.Details; // what was recorded, such as the amount and txid of a payment or a refund
-var asItIs = paidEvent.Charge;   // the charge as it is now, without its timeline
+var paidCharge = paidEvent.Charge; // the charge as it stood when the event happened, without its timeline
 ```
 
 ## Verifying webhooks
@@ -895,6 +895,7 @@ Keys starting with `vp_test_` work in test mode: charges are paid with test coin
 var isTest = velirapay.IsTestMode; // read from the key's prefix
 
 // Pay a test charge without any coins: it becomes paid, and the webhooks go out as for a real payment.
+// On a test charge that expired or was canceled, the payment arrives late and waits for Charges.AcceptAsync(). An amount with more decimal places than the coin has is refused.
 await velirapay.Charges.SimulateAsync("k3v9x2m7q8wz");
 await velirapay.Charges.SimulateAsync("k3v9x2m7q8wz", new ChargeSimulateOptions { Amount = 0.001m }); // less than is due, to try an underpayment
 ```

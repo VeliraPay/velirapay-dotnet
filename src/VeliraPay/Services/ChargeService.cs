@@ -175,7 +175,7 @@ public sealed class ChargeService : Service
     public async Task<Charge> AcceptAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         => new(await RequestAsync(HttpMethod.Post, Path("/v1/charges/{id}/accept", id), null, requestOptions, cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin. The webhooks go out as for a real payment.</summary>
+    /// <summary>Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin, with no more decimal places than the coin has. The webhooks go out as for a real payment. On a charge that expired or was canceled, the payment arrives late, held for <see cref="AcceptAsync"/>.</summary>
     /// <param name="id">The charge's id.</param>
     /// <param name="options">How much arrives; the whole amount due when null.</param>
     /// <param name="requestOptions">An idempotency key.</param>

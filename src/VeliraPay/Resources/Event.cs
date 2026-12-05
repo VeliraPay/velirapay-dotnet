@@ -32,10 +32,10 @@ public sealed class Event : ApiResource
     /// <summary>When it happened.</summary>
     public DateTimeOffset? CreatedAt { get; }
 
-    /// <summary>The charge the event is about, as it is now, without its timeline.</summary>
+    /// <summary>The charge the event is about, as it stood when the event happened (as it is now for events recorded before the API kept snapshots), without its timeline.</summary>
     public Charge? Charge { get; }
 
-    /// <summary>The invoice the event is about.</summary>
+    /// <summary>The invoice the event is about, as it stood when the event happened (as it is now for events recorded before the API kept snapshots).</summary>
     public Invoice? Invoice { get; }
 
     /// <summary>Whether the event is of any of the given types.</summary>
