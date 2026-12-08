@@ -28,6 +28,7 @@ public sealed class PaymentLink : ApiResource
         CollectName = JsonValues.Bool(data, "collect_name");
         RequireEmail = JsonValues.Bool(data, "require_email");
         CollectBillingDetails = JsonValues.Bool(data, "collect_billing_details");
+        ProcessingFeePaidBy = JsonValues.NullableString(data, "processing_fee_paid_by");
         CustomFields = [.. JsonValues.Records(data, "custom_fields").Select(field => new CheckoutQuestion(JsonValues.String(field, "label"), JsonValues.Bool(field, "required"))
         {
             Type = JsonValues.String(field, "type", QuestionType.Text),
@@ -96,6 +97,9 @@ public sealed class PaymentLink : ApiResource
 
     /// <summary>Whether the checkout asks for the customer's business name, tax number and billing address.</summary>
     public bool CollectBillingDetails { get; }
+
+    /// <summary>Who pays the processing fee on the link's payments, one of the <see cref="FeePayer"/> values, or null to follow the account's default (<see cref="AccountCheckout.ProcessingFeePaidBy"/>) as it is when each customer pays.</summary>
+    public string? ProcessingFeePaidBy { get; }
 
     /// <summary>The questions the checkout asks.</summary>
     public IReadOnlyList<CheckoutQuestion> CustomFields { get; }

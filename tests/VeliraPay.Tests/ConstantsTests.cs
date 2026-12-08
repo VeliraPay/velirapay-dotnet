@@ -42,6 +42,13 @@ public sealed class ConstantsTests
     }
 
     [Fact]
+    public void EveryFeePayerHasAConstant()
+    {
+        // App\Enums\FeePayer
+        Assert.Equal(["merchant", "customer"], Values(typeof(FeePayer)));
+    }
+
+    [Fact]
     public void EveryCheckoutLanguageHasAConstant()
     {
         // config('velirapay.locales'), which App\Support\Locales offers at checkout, Arabic included.

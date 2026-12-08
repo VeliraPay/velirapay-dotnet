@@ -21,6 +21,9 @@ public sealed class InvoiceCreateOptions : BaseOptions
     /// <summary>Whether the invoice's checkout asks the customer for their business name, tax number and billing address.</summary>
     public bool? CollectBillingDetails { get => Get<bool?>("collect_billing_details"); set => Set("collect_billing_details", value); }
 
+    /// <summary>Who pays the processing fee once the customer picks a coin, one of the <see cref="FeePayer"/> values: <see cref="FeePayer.Customer"/> adds it on top of the total. Null follows the account's default as it is when the customer pays.</summary>
+    public string? ProcessingFeePaidBy { get => Get<string>("processing_fee_paid_by"); set => Set("processing_fee_paid_by", value); }
+
     /// <summary>The fiat currency, such as <see cref="VeliraPay.Currency.USD"/>.</summary>
     public required string Currency { get => Get<string>("currency")!; set => Set("currency", value); }
 

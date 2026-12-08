@@ -45,6 +45,9 @@ public sealed class PaymentLinkCreateOptions : BaseOptions
     /// <summary>Whether the checkout asks for the customer's business name, tax number and billing address.</summary>
     public bool? CollectBillingDetails { get => Get<bool?>("collect_billing_details"); set => Set("collect_billing_details", value); }
 
+    /// <summary>Who pays the processing fee on the link's payments, one of the <see cref="FeePayer"/> values; null follows the account's default as it is when each customer pays.</summary>
+    public string? ProcessingFeePaidBy { get => Get<string>("processing_fee_paid_by"); set => Set("processing_fee_paid_by", value); }
+
     /// <summary>The message shown once the payment lands.</summary>
     public string? SuccessMessage { get => Get<string>("success_message"); set => Set("success_message", value); }
 
@@ -102,6 +105,9 @@ public sealed class PaymentLinkUpdateOptions : BaseOptions
 
     /// <summary>Whether the checkout asks for the customer's business name, tax number and billing address.</summary>
     public bool? CollectBillingDetails { get => Get<bool?>("collect_billing_details"); set => Set("collect_billing_details", value); }
+
+    /// <summary>Who pays the processing fee on the link's payments, one of the <see cref="FeePayer"/> values; null clears it back to the account's default, as it is when each customer pays.</summary>
+    public string? ProcessingFeePaidBy { get => Get<string>("processing_fee_paid_by"); set => Set("processing_fee_paid_by", value); }
 
     /// <summary>The message shown once the payment lands.</summary>
     public string? SuccessMessage { get => Get<string>("success_message"); set => Set("success_message", value); }

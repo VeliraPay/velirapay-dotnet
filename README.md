@@ -171,6 +171,25 @@ The accounts of one owner can create 300 charges in each mode within 30 minutes,
 
 `charge.ProcessingTerms` holds what was fixed when the charge was quoted: `Percent`, the processing fee in percent of what it takes in (such as `1.75`), and `MaxForwardingPercent`, the most that passing a managed payment on to your payout address may cost, in percent of your share (`10`). It is `null` for older charges and for VeliraPay's own billing.
 
+### Who pays the processing fee
+
+The processing fee comes out of what you are paid, unless you have the customer pay it on top of the price. Pass `ProcessingFeePaidBy = FeePayer.Customer`, or set it on a payment link, an invoice or the account's checkout (`AccountCheckoutOptions.ProcessingFeePaidBy`):
+
+```csharp
+var charge = await velirapay.Charges.CreateAsync(new ChargeCreateOptions
+{
+    Amount = 150.00m,
+    Currency = Currency.USD,
+    Asset = Asset.BTC,
+    ProcessingFeePaidBy = FeePayer.Customer, // left out or null, the payment link's choice or else the account's applies
+});
+
+var fee = charge.ProcessingSurcharge; // in the coin, counted in AssetAmount; null while you pay the fee
+var price = charge.FiatAmount;        // 150.00, your price either way
+```
+
+The charge then gives the fee as `ProcessingSurcharge`, worked out from the rate in `ProcessingTerms` so that what is left once the fee is taken is the whole price, and `FiatAmount` stays your price. `charge.ProcessingFeePaidBy` says who pays on each charge, `FeePayer.Merchant` or `FeePayer.Customer`, fixed when it was made: its own choice, or else its payment link's or invoice's, or else the account's. A payload that leaves it out, such as the made-up charge of a test delivery, reads as `FeePayer.Merchant` with a `null` `ProcessingSurcharge`. Like the network surcharge, a processing fee the customer paid is never refundable.
+
 ### Customer details
 
 `charge.Customer` holds what is known about who pays, to help you spot fraud before you ship anything. When the customer starts the payment on the hosted checkout, VeliraPay records the IP address and browser they did it from. A charge you create from your server comes from your server rather than the customer, so give what you know:
@@ -223,7 +242,7 @@ var refunded = await velirapay.Charges.RecordRefundAsync("k3v9x2m7q8wz", new Ref
 var refunds = refunded.Refunds; // each with its Amount, Txid, Reason, ExplorerUrl and credit note; RefundedAmount adds them up
 ```
 
-`AcceptAsync()` throws a `ConflictException` for any other charge, and for an underpaid one while a payment to it is still confirming. A refund of an underpaid charge or a late payment needs it accepted first, and the network surcharge is never refundable: `RecordRefundAsync()` throws a `ValidationException` otherwise. To have VeliraPay ask the customer for the address and follow the transfer, [start the refund](#refunds) instead.
+`AcceptAsync()` throws a `ConflictException` for any other charge, and for an underpaid one while a payment to it is still confirming. A refund of an underpaid charge or a late payment needs it accepted first, and neither the network surcharge nor a processing fee the customer paid is ever refundable: `RecordRefundAsync()` throws a `ValidationException` otherwise. To have VeliraPay ask the customer for the address and follow the transfer, [start the refund](#refunds) instead.
 
 Each arrives as the `charge.late_payment` webhook: a transfer to an expired or canceled charge as soon as it is seen, and a late top-up to an underpaid charge once it has confirmed. A transfer on top of a charge already paid sends `charge.late_payment` too, but is counted automatically and waits for nothing.
 
@@ -261,7 +280,7 @@ var again = await velirapay.Charges.RetrieveRefundRequestAsync("k3v9x2m7q8wz", r
 
 A refund request moves from `RefundRequestStatus.AwaitingAddress` through `AwaitingTransfer` and `Confirming`, which `IsOpen` covers and during which what it set aside cannot be refunded twice, to `Refunded`, with the refund in `Refund` and `IsRefunded` true. It ends `Canceled` when you stop it and `Expired` when the customer never gave the address before the link lapsed. `Txid` is the hash you gave, and `DetectedTxid`, `DetectedAmount` and `Confirmations` say what the chain shows at the address. Until you give a hash, a transfer that fits the refund is only shown, as `DetectedTxid`, since others may pay that address too: pass it to `MarkRefundSentAsync()` to say it is yours, and the refund is recorded once it has its confirmations. The refund's `ConfirmedOnChainAt` is when the chain showed it landing, and `null` for one recorded on your word.
 
-The amount can be no more than what is left to refund: what the charge took in, less its network surcharge, earlier refunds and what other open refund requests set aside, and nothing while it is underpaid or holds a late payment, or `StartRefundAsync()` throws a `ValidationException`. The calls that take an address throw one too for an address on another network or mode, a deposit address or one on the sanctions list, and those that take a hash for one that already stands for a payment, a payout or another refund. A refund no longer at the step a call is for throws a `ConflictException`: `SetRefundAddressAsync()` once it has its address, `MarkRefundSentAsync()` unless it waits for your transfer or is confirming, `ResendRefundLinkAsync()` unless it waits for the address or when the email could not go, and `CompleteRefundAsync()` and `CancelRefundAsync()` once it is no longer open. They all need `charges:refund`, which full access includes. Watching for the transfer is best effort, so `CompleteRefundAsync()` is always there to record it yourself.
+The amount can be no more than what is left to refund: what the charge took in, less its network surcharge, the processing fee the customer paid on it, earlier refunds and what other open refund requests set aside, and nothing while it is underpaid or holds a late payment, or `StartRefundAsync()` throws a `ValidationException`. The calls that take an address throw one too for an address on another network or mode, a deposit address or one on the sanctions list, and those that take a hash for one that already stands for a payment, a payout or another refund. A refund no longer at the step a call is for throws a `ConflictException`: `SetRefundAddressAsync()` once it has its address, `MarkRefundSentAsync()` unless it waits for your transfer or is confirming, `ResendRefundLinkAsync()` unless it waits for the address or when the email could not go, and `CompleteRefundAsync()` and `CancelRefundAsync()` once it is no longer open. They all need `charges:refund`, which full access includes. Watching for the transfer is best effort, so `CompleteRefundAsync()` is always there to record it yourself.
 
 ## Invoices
 
@@ -296,6 +315,8 @@ var hers = await velirapay.Invoices.ListAsync(new InvoiceListOptions { Search = 
 ```
 
 Give `Amount` instead of `Items` to bill a single total. An invoice takes no coupon, and the charges made to pay it, one per coin the customer tried, are in `invoice.Charges`.
+
+`ProcessingFeePaidBy` says who pays the processing fee once the customer picks a coin: `FeePayer.Customer` adds it on top of the total, which each charge gives as its `ProcessingSurcharge`. Left out, `invoice.ProcessingFeePaidBy` is `null` and the account's default applies as it is when the customer pays.
 
 An itemised invoice can carry tax and a discount. Each line takes a `TaxRate` in percent, added on top of its price after any discount, and the invoice either `DiscountPercent` or `DiscountAmount`, taken off the items before tax:
 
@@ -363,6 +384,8 @@ var active = await velirapay.PaymentLinks.ListAsync(new PaymentLinkListOptions {
 ```
 
 A link asks up to ten questions. Each needs only its `Label`; `Type` is one of the `QuestionType` values (short or long text, number, email, phone, link, date, dropdown, checkbox or country) and is short text when left out. A question can also have a `Placeholder`, a `Help` line, a dropdown's `Options`, bounds as strings in `Min` and `Max` (lengths for text, values for a number, `YYYY-MM-DD` for a date) and, for short text, a regular expression in `Pattern` that the whole answer has to match, with `PatternHint` shown when it does not. `link.CustomFields` reads every setting back as `CheckoutQuestion`s, `null` where a question does not use it. The answers land on the charge as `charge.CustomFields`, each a `CustomFieldAnswer` with its `Label`, its `Value`, always a string (a ticked checkbox is `"yes"`, a phone number E.164, a country its two-letter code), and the question's `Type`.
+
+`ProcessingFeePaidBy` says who pays the processing fee on the link's payments, `FeePayer.Merchant` or `FeePayer.Customer`, which adds it on top of the price. `null`, the default, follows the account's default as it is when each customer pays, and `UpdateAsync()` with `ProcessingFeePaidBy = null` sets a link back to it.
 
 ## Coupons
 
@@ -607,6 +630,7 @@ var accepts = account.AcceptedAssets;        // ["BTC", "ETH", …], the coins i
 var mode = account.Mode;                     // "live" or "test"
 var plan = account.Plan;                     // "free" or "pro" (PlanName), with FeePercent, ProEndsAt and IsPro
 var appearance = account.Checkout?.Appearance; // "auto", "light" or "dark" (CheckoutAppearance), with CoinOrder, DefaultCoin and the defaults
+var feePayer = account.Checkout?.ProcessingFeePaidBy; // who pays the processing fee when a charge, link or invoice does not say: "merchant" or "customer" (FeePayer)
 var prefix = account.Invoices?.NumberPrefix; // with Footer and ShowBusinessDetails
 var language = account.CheckoutLocale;       // the checkout's fallback language (CheckoutLocale), or null for English
 var remotePayoutChanges = account.ApiPayoutAddressChanges; // whether an owner lets API keys and AI apps change payout addresses
@@ -771,6 +795,7 @@ Values the API names are strings, with constants in static classes, so a value t
 | `Mode` | `Live` or `Test` |
 | `PlanName`, `AccountType` | `Free` or `Pro`; `Personal` or `Organization` |
 | `CheckoutAppearance`, `CheckoutLocale` | `Auto`, `Light` or `Dark`; the checkout's languages, such as `CheckoutLocale.French` |
+| `FeePayer` | `Merchant` or `Customer`, who pays the processing fee |
 | `BusinessType`, `Industry`, `MonthlyVolume` | The business details |
 
 ## Lists and pagination

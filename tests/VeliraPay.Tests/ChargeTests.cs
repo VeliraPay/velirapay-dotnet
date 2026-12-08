@@ -199,6 +199,49 @@ public sealed class ChargeTests
     }
 
     [Fact]
+    public async Task AChargeWhoseCustomerPaysTheProcessingFeeSaysHowMuch()
+    {
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("asset_amount", "0.002545"), ("processing_surcharge", "0.000045"), ("processing_fee_paid_by", "customer"))), 201);
+
+        var charge = await Client(http).Charges.CreateAsync(new ChargeCreateOptions
+        {
+            Asset = Asset.BTC,
+            Amount = 150.00m,
+            Currency = Currency.EUR,
+            ProcessingFeePaidBy = FeePayer.Customer,
+        });
+
+        Assert.Equal("""{"asset":"BTC","amount":"150","currency":"EUR","processing_fee_paid_by":"customer"}""", http.LastRequest.Body);
+        Assert.Equal(FeePayer.Customer, charge.ProcessingFeePaidBy);
+        Assert.Equal(0.000045m, charge.ProcessingSurcharge);
+        Assert.Equal(0.002545m, charge.AssetAmount);
+        Assert.Equal(150.00m, charge.FiatAmount);
+    }
+
+    [Fact]
+    public async Task AChargeIsCreatedWithTheProcessingFeeLeftToTheLinkOrTheAccount()
+    {
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")), 201);
+
+        await Client(http).Charges.CreateAsync(new ChargeCreateOptions { PaymentLink = "p4n8r2t6y1ua", Asset = Asset.BTC, ProcessingFeePaidBy = null });
+
+        Assert.Equal("""{"payment_link":"p4n8r2t6y1ua","asset":"BTC","processing_fee_paid_by":null}""", http.LastRequest.Body);
+    }
+
+    [Fact]
+    public void AChargeThatSaysNothingOfTheProcessingFeeIsPaidByTheMerchant()
+    {
+        var older = new Charge(Element(Fixture("legacy_charge").Without("processing_surcharge", "processing_fee_paid_by")));
+        var merchant = new Charge(Element(Fixture("legacy_charge").With(("processing_surcharge", null), ("processing_fee_paid_by", "merchant"))));
+
+        Assert.Equal(FeePayer.Merchant, older.ProcessingFeePaidBy);
+        Assert.Null(older.ProcessingSurcharge);
+        Assert.Null(older.Get("processing_fee_paid_by"));
+        Assert.Equal(FeePayer.Merchant, merchant.ProcessingFeePaidBy);
+        Assert.Null(merchant.ProcessingSurcharge);
+    }
+
+    [Fact]
     public async Task AChargeQuotedAgainInTheCoinThatArrivedKeepsItsFirstQuote()
     {
         var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(

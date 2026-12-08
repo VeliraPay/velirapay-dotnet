@@ -60,6 +60,9 @@ public sealed class AccountCheckoutOptions : BaseOptions
 
     /// <summary>Whether to hide "Powered by VeliraPay", on Pro.</summary>
     public bool? HidePoweredBy { get => Get<bool?>("hide_powered_by"); set => Set("hide_powered_by", value); }
+
+    /// <summary>Who pays the processing fee when a charge, payment link or invoice does not say, one of the <see cref="FeePayer"/> values: "merchant" or "customer".</summary>
+    public string? ProcessingFeePaidBy { get => Get<string>("processing_fee_paid_by"); set => Set("processing_fee_paid_by", value); }
 }
 
 /// <summary>Changes to how the account's invoices are numbered and printed.</summary>

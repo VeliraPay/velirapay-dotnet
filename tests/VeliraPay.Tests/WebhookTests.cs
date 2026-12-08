@@ -136,6 +136,30 @@ public sealed class WebhookTests
     }
 
     [Fact]
+    public void AChargeDeliveryCarriesTheProcessingFeeTheCustomerPaysUntrimmed()
+    {
+        var delivery = Fixture("legacy_webhook_charge");
+        delivery["data"]!["charge"] = delivery["data"]!["charge"]!.AsObject().With(
+            ("asset_amount", "0.002545000000000000"),
+            ("processing_surcharge", "0.000045000000000000"),
+            ("processing_fee_paid_by", "customer"));
+        var payload = delivery.ToJsonString();
+
+        var charge = Webhook.ConstructEvent(payload, Webhook.GenerateSignatureHeader(payload, Secret), Secret).Charge;
+
+        Assert.NotNull(charge);
+        Assert.Equal(FeePayer.Customer, charge.ProcessingFeePaidBy);
+        Assert.Equal(0.000045m, charge.ProcessingSurcharge);
+        Assert.Equal(0.002545m, charge.AssetAmount);
+
+        // A test delivery's made-up charge leaves both out.
+        var leftOut = Signed("legacy_webhook_charge").Charge;
+        Assert.NotNull(leftOut);
+        Assert.Equal(FeePayer.Merchant, leftOut.ProcessingFeePaidBy);
+        Assert.Null(leftOut.ProcessingSurcharge);
+    }
+
+    [Fact]
     public void APaymentDetectedDeliveryCarriesTheTransferThatWasSeen()
     {
         var webhookEvent = Signed("legacy_webhook_payment_detected");

@@ -23,6 +23,7 @@ public sealed class Invoice : ApiResource
         CustomerTaxId = JsonValues.NullableString(data, "customer_tax_id");
         CustomerAddress = JsonValues.NullableAddress(data, "customer_address");
         CollectBillingDetails = JsonValues.Bool(data, "collect_billing_details");
+        ProcessingFeePaidBy = JsonValues.NullableString(data, "processing_fee_paid_by");
         Memo = JsonValues.NullableString(data, "memo");
         Amount = JsonValues.Decimal(data, "amount");
         Currency = JsonValues.String(data, "currency");
@@ -75,6 +76,9 @@ public sealed class Invoice : ApiResource
 
     /// <summary>Whether the invoice's checkout asks the customer for their business name, tax number and billing address.</summary>
     public bool CollectBillingDetails { get; }
+
+    /// <summary>Who pays the processing fee once the customer picks a coin, one of the <see cref="FeePayer"/> values: <see cref="FeePayer.Customer"/> adds it on top of the total. Null to follow the account's default (<see cref="AccountCheckout.ProcessingFeePaidBy"/>) as it is when the customer pays.</summary>
+    public string? ProcessingFeePaidBy { get; }
 
     /// <summary>A note shown on the invoice.</summary>
     public string? Memo { get; }

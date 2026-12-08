@@ -93,6 +93,35 @@ public sealed class InvoiceAndLinkTests
     }
 
     [Fact]
+    public async Task AnInvoiceAndAPaymentLinkAreCreatedSayingWhoPaysTheProcessingFee()
+    {
+        var http = new MockHttp()
+            .Json(Data(Fixture("legacy_invoice").With(("processing_fee_paid_by", "customer"))), 201)
+            .Json(Data(Fixture("payment_link").With(("processing_fee_paid_by", "merchant"))), 201)
+            .Json(Data(Fixture("payment_link").With(("processing_fee_paid_by", null))));
+        var client = Client(http);
+
+        var invoice = await client.Invoices.CreateAsync(new InvoiceCreateOptions { CustomerName = "Grace Hopper", Currency = Currency.USD, Amount = 50.00m, ProcessingFeePaidBy = FeePayer.Customer });
+        Assert.Equal("""{"customer_name":"Grace Hopper","currency":"USD","amount":"50","processing_fee_paid_by":"customer"}""", http.LastRequest.Body);
+        Assert.Equal(FeePayer.Customer, invoice.ProcessingFeePaidBy);
+
+        var link = await client.PaymentLinks.CreateAsync(new PaymentLinkCreateOptions { Title = "Tip jar", PricingType = PricingType.Open, Currency = Currency.USD, ProcessingFeePaidBy = FeePayer.Merchant });
+        Assert.Equal("merchant", http.LastRequest.Json!["processing_fee_paid_by"]!.GetValue<string>());
+        Assert.Equal(FeePayer.Merchant, link.ProcessingFeePaidBy);
+
+        var cleared = await client.PaymentLinks.UpdateAsync("p4n8r2t6y1ua", new PaymentLinkUpdateOptions { ProcessingFeePaidBy = null });
+        Assert.Equal("""{"processing_fee_paid_by":null}""", http.LastRequest.Body);
+        Assert.Null(cleared.ProcessingFeePaidBy);
+    }
+
+    [Fact]
+    public void AnInvoiceAndAPaymentLinkThatSayNothingOfTheProcessingFeeFollowTheAccount()
+    {
+        Assert.Null(new Invoice(Element(Fixture("legacy_invoice"))).ProcessingFeePaidBy);
+        Assert.Null(new PaymentLink(Element(Fixture("payment_link"))).ProcessingFeePaidBy);
+    }
+
+    [Fact]
     public async Task AnInvoiceIsReadIntoTypedProperties()
     {
         var http = new MockHttp().Json(Data(Fixture("legacy_invoice")));

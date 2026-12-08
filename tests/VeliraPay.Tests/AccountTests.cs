@@ -91,6 +91,25 @@ public sealed class AccountTests
     }
 
     [Fact]
+    public async Task TheAccountSaysWhoPaysTheProcessingFeeAndItIsChanged()
+    {
+        var http = new MockHttp()
+            .Json("""{"data":{"id":"acme","checkout":{"appearance":"auto","processing_fee_paid_by":"customer"}}}""")
+            .Json("""{"data":{"id":"acme","checkout":{"appearance":"auto"}}}""");
+        var client = Client(http);
+
+        var updated = await client.Account.UpdateAsync(new AccountUpdateOptions { Checkout = new AccountCheckoutOptions { ProcessingFeePaidBy = FeePayer.Customer } });
+
+        Assert.Equal("""{"checkout":{"processing_fee_paid_by":"customer"}}""", http.LastRequest.Body);
+        Assert.Equal(FeePayer.Customer, updated.Checkout?.ProcessingFeePaidBy);
+
+        var older = await client.Account.RetrieveAsync();
+
+        Assert.Equal(FeePayer.Merchant, older.Checkout?.ProcessingFeePaidBy);
+        Assert.Equal(FeePayer.Merchant, new AccountCheckout { Appearance = CheckoutAppearance.Auto, CoinOrder = [] }.ProcessingFeePaidBy);
+    }
+
+    [Fact]
     public async Task MissingAccountSettingsHaveSafeDefaults()
     {
         var http = new MockHttp().Json("""{"data":{"id":"acme"}}""");

@@ -44,6 +44,12 @@ public sealed class ChargeCreateOptions : BaseOptions
 
     /// <summary>Whether to email the customer the payment page straight away, which needs their email address.</summary>
     public bool? SendEmail { get => Get<bool?>("send_email"); set => Set("send_email", value); }
+
+    /// <summary>
+    /// Who pays the processing fee, one of the <see cref="FeePayer"/> values: <see cref="FeePayer.Customer"/> adds it on top of the price, and the charge
+    /// says how much in <see cref="Charge.ProcessingSurcharge"/>. Left out or null, the payment link's choice or else the account's default applies.
+    /// </summary>
+    public string? ProcessingFeePaidBy { get => Get<string>("processing_fee_paid_by"); set => Set("processing_fee_paid_by", value); }
 }
 
 /// <summary>What you know about the customer paying a charge. A charge from your server comes from your server, so give their own address and browser here.</summary>
@@ -134,7 +140,7 @@ public sealed class RefundOptions : BaseOptions
 /// <summary>A refund to start for a charge, which sets its amount aside at once. VeliraPay never sends it: you do, from your own wallet.</summary>
 public sealed class RefundRequestCreateOptions : BaseOptions
 {
-    /// <summary>How much to send back, in the charge's coin, with at most 18 decimal places: no more than what is left to refund, the network surcharge, earlier refunds and other open refunds left out.</summary>
+    /// <summary>How much to send back, in the charge's coin, with at most 18 decimal places: no more than what is left to refund, the network surcharge, the processing fee the customer paid, earlier refunds and other open refunds left out.</summary>
     public required decimal Amount { get => Get<decimal?>("amount") ?? 0m; set => Set("amount", value); }
 
     /// <summary>Why it is made, up to 255 characters.</summary>

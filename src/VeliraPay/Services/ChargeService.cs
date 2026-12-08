@@ -58,7 +58,7 @@ public sealed class ChargeService : Service
 
     /// <summary>
     /// Record a refund you sent the customer from your own wallet. An underpaid charge or a late payment is accepted first,
-    /// and the network surcharge is never refundable; the API answers 422 otherwise.
+    /// and neither the network surcharge nor a processing fee the customer paid is ever refundable; the API answers 422 otherwise.
     /// </summary>
     /// <param name="id">The charge's id.</param>
     /// <param name="options">The refund.</param>
@@ -88,7 +88,8 @@ public sealed class ChargeService : Service
     /// <summary>
     /// Start a refund: set the amount aside and, without an address, email the customer a link to give one, which is the request's
     /// <see cref="RefundRequest.AddressUrl"/> either way. You then send it from your own wallet, and it is recorded once the chain shows it.
-    /// An underpaid charge or a late payment is accepted first, and the network surcharge is never refundable; the API answers 422 otherwise.
+    /// An underpaid charge or a late payment is accepted first, and neither the network surcharge nor a processing fee the customer paid is ever refundable;
+    /// the API answers 422 otherwise.
     /// </summary>
     /// <param name="id">The charge's id.</param>
     /// <param name="options">The refund.</param>

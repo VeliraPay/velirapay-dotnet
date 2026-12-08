@@ -44,6 +44,7 @@ public sealed class Account : ApiResource
                 CancelUrl = JsonValues.NullableString(checkout, "cancel_url"),
                 SuccessMessage = JsonValues.NullableString(checkout, "success_message"),
                 HidePoweredBy = JsonValues.Bool(checkout, "hide_powered_by"),
+                ProcessingFeePaidBy = JsonValues.String(checkout, "processing_fee_paid_by", FeePayer.Merchant),
             }
             : null;
         Invoices = JsonValues.TryGet(data, "invoices", out var invoices) && invoices.ValueKind == JsonValueKind.Object
@@ -119,7 +120,7 @@ public sealed class Account : ApiResource
     /// <summary>When Pro ends, or null while it renews, has no end or the account is on the free plan.</summary>
     public DateTimeOffset? ProEndsAt { get; }
 
-    /// <summary>The checkout's appearance, coin order, default coin and defaults, or null when the answer has none.</summary>
+    /// <summary>The checkout's appearance, coin order, default coin and defaults, who pays the processing fee among them, or null when the answer has none.</summary>
     public AccountCheckout? Checkout { get; }
 
     /// <summary>The invoice numbering, footer and business details settings, or null when the answer has none.</summary>
@@ -176,6 +177,9 @@ public sealed record AccountCheckout
 
     /// <summary>Whether "Powered by VeliraPay" is hidden, on Pro.</summary>
     public bool HidePoweredBy { get; init; }
+
+    /// <summary>Who pays the processing fee when a charge, payment link or invoice does not say, one of the <see cref="FeePayer"/> values; <see cref="FeePayer.Merchant"/> unless the account chose otherwise.</summary>
+    public string ProcessingFeePaidBy { get; init; } = FeePayer.Merchant;
 }
 
 /// <summary>How an account's invoices are numbered and printed.</summary>

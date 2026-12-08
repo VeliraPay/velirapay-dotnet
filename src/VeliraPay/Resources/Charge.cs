@@ -24,6 +24,8 @@ public sealed class Charge : ApiResource
         Asset = JsonValues.String(data, "asset");
         AssetAmount = JsonValues.Decimal(data, "asset_amount");
         NetworkSurcharge = JsonValues.NullableDecimal(data, "network_surcharge");
+        ProcessingSurcharge = JsonValues.NullableDecimal(data, "processing_surcharge");
+        ProcessingFeePaidBy = JsonValues.String(data, "processing_fee_paid_by", FeePayer.Merchant);
         ProcessingTerms = JsonValues.NullableObject(data, "processing_terms", terms => new ProcessingTerms(terms));
         SwitchedFrom = JsonValues.NullableObject(data, "switched_from", quote => new OriginalQuote(quote));
         ReceivedAmount = JsonValues.NullableDecimal(data, "received_amount");
@@ -80,7 +82,7 @@ public sealed class Charge : ApiResource
     /// <summary>The merchant's description of the charge.</summary>
     public string? Description { get; }
 
-    /// <summary>What the customer owes, in fiat.</summary>
+    /// <summary>The price, in fiat: what the customer owes before any processing fee they pay on top, which <see cref="ProcessingSurcharge"/> gives.</summary>
     public decimal FiatAmount { get; }
 
     /// <summary>The fiat currency, such as "USD".</summary>
@@ -92,11 +94,24 @@ public sealed class Charge : ApiResource
     /// </summary>
     public string Asset { get; }
 
-    /// <summary>The exact amount of the coin to send, network surcharge included, in the charge's current coin.</summary>
+    /// <summary>The exact amount of the coin to send, network surcharge and any processing fee the customer pays included, in the charge's current coin.</summary>
     public decimal AssetAmount { get; }
 
     /// <summary>What of <see cref="AssetAmount"/> the customer pays on top of the price for the network, which VeliraPay keeps; null for a coin without one.</summary>
     public decimal? NetworkSurcharge { get; }
+
+    /// <summary>
+    /// What of <see cref="AssetAmount"/> the customer pays on top of the price for the processing fee, when <see cref="ProcessingFeePaidBy"/> is
+    /// <see cref="FeePayer.Customer"/>: worked out from the rate in <see cref="ProcessingTerms"/> so that what is left once the fee is taken is the whole price.
+    /// Null while the merchant pays the fee. It is never refundable.
+    /// </summary>
+    public decimal? ProcessingSurcharge { get; }
+
+    /// <summary>
+    /// Who pays the processing fee on this charge, one of the <see cref="FeePayer"/> values: the choice it was created with, or else its payment link's
+    /// or invoice's, or else the account's, fixed when the charge was made. <see cref="FeePayer.Merchant"/> in a payload that leaves it out, such as a test delivery.
+    /// </summary>
+    public string ProcessingFeePaidBy { get; }
 
     /// <summary>The processing fee and the most forwarding may cost, fixed when the charge was quoted; null for older charges and for VeliraPay's own billing.</summary>
     public ProcessingTerms? ProcessingTerms { get; }
@@ -338,7 +353,7 @@ public sealed class ProcessingTerms : ApiResource
         MaxForwardingPercent = JsonValues.Int(data, "max_forwarding_percent");
     }
 
-    /// <summary>The processing fee, in percent of what the charge took in, network surcharge left out, such as 1.75.</summary>
+    /// <summary>The processing fee, in percent of what the charge took in, network surcharge left out and any processing fee the customer paid on top included, such as 1.75.</summary>
     public decimal Percent { get; }
 
     /// <summary>The most passing a managed payment on to the payout address may cost, in percent of the merchant's share after the fee, such as 10.</summary>
