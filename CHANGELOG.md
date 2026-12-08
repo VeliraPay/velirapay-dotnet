@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.15 - 2026-12-08
 
 - Added: ZEC (Zcash, transparent addresses, live mode only) and the zcash payout-address network, as `Asset.ZEC` and `AddressNetwork.Zcash`. A `zcash` payout address is `t1…`, `t3…` or an exchange's `tex1…`; the API refuses shielded and unified addresses. `SupportedAsset.Asset` gives `Asset.ZEC` for the coin rather than null.
 
