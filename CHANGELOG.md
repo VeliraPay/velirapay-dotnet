@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.14 - 2026-12-08
 
 - The customer can pay the processing fee on top of the price. `FeePayer` holds who pays it, `Merchant` (the default) or `Customer`. `ChargeCreateOptions`, `PaymentLinkCreateOptions`, `PaymentLinkUpdateOptions`, `InvoiceCreateOptions` and `AccountCheckoutOptions` gain `ProcessingFeePaidBy`: left out or null, a charge follows its payment link or invoice and then the account, a payment link or an invoice follows the account as it is when the customer pays, and `null` on a payment link's update sets it back to that. `Charge` (in the API and in webhooks) gains `ProcessingFeePaidBy`, who pays on that charge, fixed when it was made and `FeePayer.Merchant` in a payload that leaves it out, such as a test delivery, and `ProcessingSurcharge`, what of `AssetAmount` the customer pays for the fee, or `null` while the merchant pays it; `FiatAmount` stays the price. `PaymentLink` and `Invoice` gain `ProcessingFeePaidBy`, `null` to follow the account, and `AccountCheckout` gains `ProcessingFeePaidBy`, `FeePayer.Merchant` unless the account chose otherwise. A processing fee the customer paid is never refundable, like the network surcharge. All of them are read-only properties on classes read from the API's JSON, an init property with a default on `AccountCheckout`, and optional properties on the options, so nothing existing changes.
 - `PaymentLinkListOptions` gains `AcceptingPayments`: `true` for only the links a customer can pay on right now, `false` for only those that cannot (archived, past `expires_at` or at `max_payments`).
