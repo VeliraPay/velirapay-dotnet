@@ -108,11 +108,11 @@ var currencies = coins.Currencies; // ["USD", "EUR", "GBP", …], the currencies
 
 Without `Currency`, prices are in your account's default currency.
 
-No charge, payment link or invoice can ask for less than the lowest price of its currency: 0.50 in USD, EUR, GBP and CHF, 0.70 CAD, 0.80 AUD and 25.00 TRY, below which a payment would be mostly network fees. Some coins start higher: USDT and USDC on Ethereum where the gas of paying one out stays within the limit on network costs, at today's gas price and never above 10 of the token, and Bitcoin, Litecoin, Dogecoin and Bitcoin Cash where the payout's own network fee does. `MinimumPrice` is the figure to check for each coin; a coin's own minimum is in the coin, so it moves a little with the market. Below either, `Charges.CreateAsync()` throws a `ValidationException`.
+No charge, payment link or invoice can ask for less than the lowest price of its currency: 0.50 in USD, EUR, GBP and CHF, 0.70 CAD, 0.80 AUD and 25.00 TRY, below which a payment would be mostly network fees. Some coins start higher: USDT and USDC on Ethereum where the gas of paying one out stays within the limit on network costs, at today's gas price and never above 10 of the token, and Bitcoin, Litecoin, Dogecoin, Bitcoin Cash and Zcash where the payout's own network fee does. `MinimumPrice` is the figure to check for each coin; a coin's own minimum is in the coin, so it moves a little with the market. Below either, `Charges.CreateAsync()` throws a `ValidationException`.
 
 A coin with a `NetworkSurcharge`, such as USDT on Tron (2.50 USDT), asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and a refund cannot include it. A charge in such a coin counts it in `AssetAmount` and gives it again as `charge.NetworkSurcharge`.
 
-The coins of BNB Chain, Base, Arbitrum One and Polygon can only be paid in live mode. A coin is only offered while VeliraPay can also pay it out, so `Asset` holds codes that are not on offer at a given time: `Assets.ListAsync()` and the account's `AcceptedAssets` say which are.
+The coins of BNB Chain, Base, Arbitrum One, Polygon and Zcash can only be paid in live mode. A coin is only offered while VeliraPay can also pay it out, so `Asset` holds codes that are not on offer at a given time: `Assets.ListAsync()` and the account's `AcceptedAssets` say which are.
 
 ## Charges
 
@@ -457,7 +457,7 @@ await velirapay.PayoutAddresses.UpdateAsync(AddressNetwork.Bitcoin, new PayoutAd
 await velirapay.PayoutAddresses.DeleteAsync(AddressNetwork.Bitcoin);
 ```
 
-`ListAsync()` has one entry per network with coins on offer in the key's mode, and only those can be set or removed: any other network is a `NotFoundException`. The networks of BNB Chain, Base, Arbitrum One and Polygon are only on offer in live mode. Changing an address needs the sensitive `payout_addresses:write` permission and an owner switching on "Let API keys and AI apps change payout addresses" under Payment settings, which `Account.ApiPayoutAddressChanges` reports; until then the API answers with a `PermissionException`. Owners and admins are emailed about every change, and payouts to a new address wait 48 hours once the account has been paid out (`PayoutsHeldUntil`).
+`ListAsync()` has one entry per network with coins on offer in the key's mode, and only those can be set or removed: any other network is a `NotFoundException`. The networks of BNB Chain, Base, Arbitrum One, Polygon and Zcash are only on offer in live mode. A `zcash` address is a transparent one, `t1…` or `t3…`, or the `tex1…` an exchange gives; shielded and unified addresses (`z…`, `u1…`) are refused. Changing an address needs the sensitive `payout_addresses:write` permission and an owner switching on "Let API keys and AI apps change payout addresses" under Payment settings, which `Account.ApiPayoutAddressChanges` reports; until then the API answers with a `PermissionException`. Owners and admins are emailed about every change, and payouts to a new address wait 48 hours once the account has been paid out (`PayoutsHeldUntil`).
 
 ## Events
 
@@ -914,7 +914,7 @@ Revoking an API key (`ApiKeys.RevokeAsync()`) or removing a member (`Members.Rem
 
 ## Test mode
 
-Keys starting with `vp_test_` work in test mode: charges are paid with test coins on each chain's test network, and nothing touches real funds. Test and live objects are fully separate, each mode has its own webhooks, and emails only go to members of your account. The coins of BNB Chain, Base, Arbitrum One and Polygon have no test mode, so they can only be used with a live key.
+Keys starting with `vp_test_` work in test mode: charges are paid with test coins on each chain's test network, and nothing touches real funds. Test and live objects are fully separate, each mode has its own webhooks, and emails only go to members of your account. The coins of BNB Chain, Base, Arbitrum One, Polygon and Zcash have no test mode, so they can only be used with a live key.
 
 ```csharp
 var isTest = velirapay.IsTestMode; // read from the key's prefix

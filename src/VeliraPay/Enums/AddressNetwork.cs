@@ -20,6 +20,9 @@ public static class AddressNetwork
     /// <summary>Bitcoin Cash, for <see cref="Asset.BCH"/>.</summary>
     public const string BitcoinCash = "bitcoincash";
 
+    /// <summary>Zcash (transparent t1… and t3… addresses, or an exchange's tex1…; shielded and unified ones are refused), for <see cref="Asset.ZEC"/>; live mode only.</summary>
+    public const string Zcash = "zcash";
+
     /// <summary>Ethereum (0x… addresses), for <see cref="Asset.ETH"/>, <see cref="Asset.USDT"/> and <see cref="Asset.USDC"/>.</summary>
     public const string Evm = "evm";
 

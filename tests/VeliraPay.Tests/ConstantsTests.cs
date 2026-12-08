@@ -25,10 +25,25 @@ public sealed class ConstantsTests
     {
         // App\Enums\AddressFormat
         Assert.Equal(
-            ["bitcoin", "litecoin", "dogecoin", "bitcoincash", "evm", "bsc", "base", "arbitrum", "polygon", "tron", "monero", "solana"],
+            ["bitcoin", "litecoin", "dogecoin", "bitcoincash", "zcash", "evm", "bsc", "base", "arbitrum", "polygon", "tron", "monero", "solana"],
             Values(typeof(AddressNetwork)));
         Assert.Equal("bitcoincash", AddressNetwork.BitcoinCash);
+        Assert.Equal("zcash", AddressNetwork.Zcash);
         Assert.Equal("evm", AddressNetwork.Evm);
+    }
+
+    [Fact]
+    public void EveryAssetHasAConstant()
+    {
+        // App\Enums\Asset, in its order. Asset.Values, which a coin from the API is checked against, holds the same.
+        Assert.Equal(
+            [
+                "BTC", "LTC", "DOGE", "BCH", "ZEC", "ETH", "XMR", "SOL", "BNB", "TRX", "USDT", "USDC", "USDT_TRON", "USDC_BASE", "USDC_POLYGON",
+                "USDT_BSC", "USDC_BSC", "USDT_POLYGON", "USDT_ARBITRUM", "USDC_ARBITRUM", "ETH_BASE", "ETH_ARBITRUM", "POL", "USDT_SOLANA", "USDC_SOLANA",
+            ],
+            Values(typeof(Asset)));
+        Assert.Equal(Values(typeof(Asset)), Asset.Values);
+        Assert.Equal("ZEC", Asset.ZEC);
     }
 
     [Fact]

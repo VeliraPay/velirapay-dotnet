@@ -19,6 +19,9 @@ public static class Asset
     /// <summary>Bitcoin Cash.</summary>
     public const string BCH = "BCH";
 
+    /// <summary>Zcash, on transparent addresses.</summary>
+    public const string ZEC = "ZEC";
+
     /// <summary>Ether, on Ethereum.</summary>
     public const string ETH = "ETH";
 
@@ -82,7 +85,7 @@ public static class Asset
     /// <summary>Every code this version of the library knows.</summary>
     internal static readonly string[] Values =
     [
-        BTC, LTC, DOGE, BCH, ETH, XMR, SOL, BNB, TRX, USDT, USDC, USDT_TRON, USDC_BASE, USDC_POLYGON,
+        BTC, LTC, DOGE, BCH, ZEC, ETH, XMR, SOL, BNB, TRX, USDT, USDC, USDT_TRON, USDC_BASE, USDC_POLYGON,
         USDT_BSC, USDC_BSC, USDT_POLYGON, USDT_ARBITRUM, USDC_ARBITRUM, ETH_BASE, ETH_ARBITRUM, POL,
         USDT_SOLANA, USDC_SOLANA,
     ];
