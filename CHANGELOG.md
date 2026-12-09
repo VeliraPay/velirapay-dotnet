@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.2.16 - 2026-12-09
+
+- Added: `ActivityAction.RefundHashReleased` (`refund.hash_released`), logged when a refund request lets go of the transaction hash it was given because that hash came to stand for a payment, a payout or another refund of the account, so the refund waits for its transfer again.
+- Summaries and the README say what a replayed conflict from `ApiKeys.UpdateAsync()` and `Members.UpdateAsync()` means: the API keeps no answer to either, since who may make the change is decided on every request, so a retry after a lost answer throws a `ConflictException` whose `WasReplayed` is true. The change was made then, so list the keys or the members to read it again rather than revoking the key or repeating the change. `ConflictException`, `WasReplayed` and `RequestOptions.IdempotencyKey` say so too. Nothing changes at runtime.
+
 ## 0.2.15 - 2026-12-08
 
 - Added: ZEC (Zcash, transparent addresses, live mode only) and the zcash payout-address network, as `Asset.ZEC` and `AddressNetwork.Zcash`. A `zcash` payout address is `t1…`, `t3…` or an exchange's `tex1…`; the API refuses shielded and unified addresses. `SupportedAsset.Asset` gives `Asset.ZEC` for the coin rather than null.
