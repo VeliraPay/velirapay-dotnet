@@ -29,11 +29,17 @@ public sealed class MemberService : Service
         }
     }
 
-    /// <summary>Give a member another role: "admin", "finance", "support" or "viewer". An owner is never changed this way.</summary>
+    /// <summary>
+    /// Give a member another role: "admin", "finance", "support" or "viewer". An owner is never changed this way.
+    /// The answer is never replayed, since who may make the change is decided on every request: when it is lost and the request is repeated with the
+    /// same idempotency key, as a retry is, the call throws a <see cref="ConflictException"/> whose <see cref="ConflictException.WasReplayed"/> is true.
+    /// The role was changed then: list the members to read it again, rather than repeating the change.
+    /// </summary>
     /// <param name="id">The member's id.</param>
     /// <param name="options">The role.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="ConflictException">The role was already changed by an earlier request with the same idempotency key, whose answer was lost.</exception>
     public async Task<Member> UpdateAsync(string id, MemberUpdateOptions options, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -41,7 +47,11 @@ public sealed class MemberService : Service
         return new Member(await RequestAsync(HttpMethod.Patch, Path("/v1/members/{id}", id), options, requestOptions, cancellationToken).ConfigureAwait(false));
     }
 
-    /// <summary>Remove a member, which also revokes the API keys acting for them. An owner is never removed this way.</summary>
+    /// <summary>
+    /// Remove a member, which also revokes the API keys acting for them. An owner is never removed this way. The answer is never replayed: a repeat
+    /// with the same idempotency key, as a retry after a lost answer is, is answered with a conflict whose <see cref="ConflictException.WasReplayed"/>
+    /// is true, which this takes as the member removed and returns normally.
+    /// </summary>
     /// <param name="id">The member's id.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

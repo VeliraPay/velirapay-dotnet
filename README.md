@@ -717,7 +717,7 @@ await velirapay.ApiKeys.UpdateAsync(apiKey.Id, new ApiKeyUpdateOptions { Name = 
 await velirapay.ApiKeys.RevokeAsync(apiKey.Id);
 ```
 
-A new key is made in the mode of the key that makes it, up to 10 active keys per mode. A key can make or change no key with a permission or an address it does not have itself, nor touch a key that reaches further. Full access gives every permission but the sensitive ones, which a key only has when it was made with them ticked. If the answer that creates a key is lost, the key is gone: see [Retries and idempotency](#retries-and-idempotency).
+A new key is made in the mode of the key that makes it, up to 10 active keys per mode. A key can make or change no key with a permission or an address it does not have itself, nor touch a key that reaches further. Full access gives every permission but the sensitive ones, which a key only has when it was made with them ticked. If the answer that creates a key is lost, the key is gone, while a `ConflictException` whose `WasReplayed` is true from `UpdateAsync()` means the change was made: see [Retries and idempotency](#retries-and-idempotency).
 
 ## Members and invitations
 
@@ -737,7 +737,7 @@ var pending = await velirapay.Invitations.ListAsync();
 await velirapay.Invitations.CancelAsync(pending[0].Id);
 ```
 
-Invitations and role changes take `MemberRole.Admin`, `Finance`, `Support` or `Viewer`; nobody is made an owner, and owners are never changed or removed this way. A key acting for an owner or an admin can invite people and cancel invitations, and only one acting for an owner can change a role or remove a member. The member's role is checked on every request, so a key stops being able to once they no longer have it.
+Invitations and role changes take `MemberRole.Admin`, `Finance`, `Support` or `Viewer`; nobody is made an owner, and owners are never changed or removed this way. A key acting for an owner or an admin can invite people and cancel invitations, and only one acting for an owner can change a role or remove a member. The member's role is checked on every request, so a key stops being able to once they no longer have it. A `ConflictException` whose `WasReplayed` is true from `UpdateAsync()` means the role was changed: see [Retries and idempotency](#retries-and-idempotency).
 
 ## Pro
 
@@ -841,7 +841,7 @@ A failed request throws an exception carrying the API's message. They all extend
 | `AuthenticationException` | The API key is missing, wrong or revoked (401). |
 | `PermissionException` | The API key may not do this (403): a restricted key without the permission the endpoint needs, or a key used from an IP address it does not allow. The message names which. |
 | `NotFoundException` | The object does not exist, or belongs to the other mode (404). |
-| `ConflictException` | The object cannot make that change (409), such as canceling a charge that is no longer pending or accepting one that is neither underpaid nor late, or an idempotency key reused for a different request. `WasReplayed` is true when it answers a write that already succeeded but whose answer carried a secret ([Retries and idempotency](#retries-and-idempotency)). `IdempotencyKey` is the key the request was sent with. |
+| `ConflictException` | The object cannot make that change (409), such as canceling a charge that is no longer pending or accepting one that is neither underpaid nor late, or an idempotency key reused for a different request. `WasReplayed` is true when it answers a write that already succeeded but whose answer is never kept, because it carried a secret or changed an API key or a member ([Retries and idempotency](#retries-and-idempotency)). `IdempotencyKey` is the key the request was sent with. |
 | `ValidationException` | The request has invalid fields (422). `Errors` lists them by field, and `FirstError("amount")` gives the first message for one. |
 | `RateLimitException` | Too many requests (429), including emails to customers and charges past their limits. `RetryAfter` says how long to wait. |
 | `ServerException` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
@@ -910,7 +910,7 @@ catch (ConflictException exception) when (exception.WasReplayed)
 }
 ```
 
-Revoking an API key (`ApiKeys.RevokeAsync()`) or removing a member (`Members.RemoveAsync()`) is not replayed either, since who may do it is decided on every request: a repeat with the same key, the library's own retry after a lost answer included, is answered with a conflict whose `WasReplayed` is true, which these two methods take as done and return normally, while `UpdateAsync()` on either still throws it, so read the object again.
+Revoking an API key (`ApiKeys.RevokeAsync()`) or removing a member (`Members.RemoveAsync()`) is not replayed either, since who may do it is decided on every request: a repeat with the same key, the library's own retry after a lost answer included, is answered with a conflict whose `WasReplayed` is true, which these two methods take as done and return normally. Changing a key or a member's role (`UpdateAsync()` on either) is not replayed for the same reason, and still throws that conflict: the change was made, so read the key or the member again with `ListAsync()` rather than revoking the key or repeating the change.
 
 ## Test mode
 

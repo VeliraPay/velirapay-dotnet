@@ -46,11 +46,17 @@ public sealed class ApiKeyService : Service
         return new ApiKey(await RequestAsync(HttpMethod.Post, "/v1/api-keys", options, requestOptions, cancellationToken).ConfigureAwait(false));
     }
 
-    /// <summary>Change a key's name, permissions or allowed addresses, only those set; null permissions give full access and null addresses anywhere.</summary>
+    /// <summary>
+    /// Change a key's name, permissions or allowed addresses, only those set; null permissions give full access and null addresses anywhere.
+    /// The answer is never replayed, since who may make the change is decided on every request: when it is lost and the request is repeated with the
+    /// same idempotency key, as a retry is, the call throws a <see cref="ConflictException"/> whose <see cref="ConflictException.WasReplayed"/> is true.
+    /// The change was made then: list the keys to read the key again, rather than revoking it or repeating the change.
+    /// </summary>
     /// <param name="id">The key's id.</param>
     /// <param name="options">The changes.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="ConflictException">The change was already made by an earlier request with the same idempotency key, whose answer was lost.</exception>
     public async Task<ApiKey> UpdateAsync(string id, ApiKeyUpdateOptions options, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -58,7 +64,11 @@ public sealed class ApiKeyService : Service
         return new ApiKey(await RequestAsync(HttpMethod.Patch, Path("/v1/api-keys/{id}", id), options, requestOptions, cancellationToken).ConfigureAwait(false));
     }
 
-    /// <summary>Revoke a key, which is refused from its next request.</summary>
+    /// <summary>
+    /// Revoke a key, which is refused from its next request. The answer is never replayed: a repeat with the same idempotency key, as a retry after a
+    /// lost answer is, is answered with a conflict whose <see cref="ConflictException.WasReplayed"/> is true, which this takes as the key revoked and
+    /// returns normally.
+    /// </summary>
     /// <param name="id">The key's id.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

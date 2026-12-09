@@ -88,7 +88,7 @@ public sealed class ConstantsTests
                 "business_details.updated", "api_key.created", "api_key.updated", "api_key.revoked", "webhook.created", "webhook.updated", "webhook.deleted",
                 "webhook.secret_rotated", "member.invited", "member.joined", "member.role_changed", "member.removed", "payment_link.created",
                 "payment_link.updated", "payment_link.archived", "payment_link.restored", "member.invitation_canceled", "charge.payment_requested",
-                "webhook.disabled", "charge.canceled", "charge.accepted", "refund.recorded", "refund.requested", "refund.canceled", "invoice.voided", "plan.payment_started",
+                "webhook.disabled", "charge.canceled", "charge.accepted", "refund.recorded", "refund.requested", "refund.canceled", "refund.hash_released", "invoice.voided", "plan.payment_started",
                 "plan.subscription_canceled", "plan.subscription_resumed", "auth.signed_in", "auth.sign_in_failed", "auth.password_changed",
                 "auth.two_factor_enabled", "auth.two_factor_disabled", "auth.signed_out_elsewhere", "auth.browser_signed_out", "auth.two_factor_failed", "auth.email_changed",
                 "auth.email_change_undone",

@@ -94,6 +94,9 @@ public static class ActivityAction
     /// <summary>A started refund was canceled, which freed what it set aside.</summary>
     public const string RefundCanceled = "refund.canceled";
 
+    /// <summary>The hash given for a refund was let go because it came to stand for a payment, a payout or another refund, so the refund waits for its transfer again.</summary>
+    public const string RefundHashReleased = "refund.hash_released";
+
     /// <summary>An invoice was voided.</summary>
     public const string InvoiceVoided = "invoice.voided";
 

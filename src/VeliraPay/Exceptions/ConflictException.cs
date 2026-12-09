@@ -2,7 +2,8 @@ namespace VeliraPay;
 
 /// <summary>
 /// The object's state does not allow the action, or an idempotency key was reused for a different request or is held by one still being processed (409).
-/// Also the answer to repeating a write whose answer carried a secret, which is shown once and never replayed: see <see cref="WasReplayed"/>.
+/// Also the answer to repeating a write that succeeded but whose answer is never replayed: one that carried a secret, which is shown once, or one that
+/// changed an API key or a member, which is read again instead. See <see cref="WasReplayed"/>.
 /// </summary>
 public sealed class ConflictException : ApiException
 {
@@ -23,9 +24,13 @@ public sealed class ConflictException : ApiException
     }
 
     /// <summary>
-    /// Whether the API answered from an earlier request with the same idempotency key, which already succeeded but whose answer carried a secret:
-    /// a new API key, or a webhook endpoint's signing secret. The key or the endpoint was created, or the secret rotated, but the secret itself is gone,
-    /// so list the keys or the endpoints, revoke or rotate, and try again.
+    /// Whether the API answered from an earlier request with the same idempotency key, which already succeeded but whose answer is never kept.
+    /// What to do depends on the call. After <see cref="ApiKeyService.CreateAsync"/>, <see cref="WebhookEndpointService.CreateAsync"/> or
+    /// <see cref="WebhookEndpointService.RotateSecretAsync"/>, the key or the endpoint was created, or the secret rotated, but the secret itself is gone,
+    /// so list the keys or the endpoints, revoke or rotate, and try again under a new idempotency key. After <see cref="ApiKeyService.UpdateAsync"/> or
+    /// <see cref="MemberService.UpdateAsync"/>, the change was made, since who may make it is decided on every request and its answer is not kept:
+    /// list the keys or the members to read it again, rather than revoking the key or repeating the change. <see cref="ApiKeyService.RevokeAsync"/>
+    /// and <see cref="MemberService.RemoveAsync"/> take such an answer as done and return normally.
     /// </summary>
     public bool WasReplayed => Response.WasReplayed;
 
