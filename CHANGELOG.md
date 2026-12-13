@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.2.17 - 2026-12-13
+
+- Added: `Charge.PaymentRequestQueued` says how the payment email of a charge created with `SendEmail` went: `true` once the queue has it, `false` when the charge was created but the queue would not take the email, so share the checkout URL or call `Charges.SendAsync()` with the same id, and `null` when the API gives no outcome, as for a charge created without `SendEmail`. Queue acceptance does not confirm delivery to the inbox.
+- Summaries and the README follow the API. `Invoices.SendAsync()` asks for the email, which VeliraPay tries again when the queue cannot take it: `SentAt` stays `null` until the first email enters the queue, and another send answers 429 with `Retry-After` while a retry is pending. The README also says how webhook deliveries are retried, that an endpoint is paused after 15 failed deliveries since its last success, and that requests sent to an endpoint are limited to 10 a minute per key and 30 a minute per account.
+
 ## 0.2.16 - 2026-12-09
 
 - Added: `ActivityAction.RefundHashReleased` (`refund.hash_released`), logged when a refund request lets go of the transaction hash it was given because that hash came to stand for a payment, a payout or another refund of the account, so the refund waits for its transfer again.
