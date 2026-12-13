@@ -26,12 +26,13 @@ public sealed class ChargeTests
         Assert.Equal("order-1042", request.Header("Idempotency-Key"));
         Assert.Equal("""{"asset":"BTC","amount":"150","currency":"EUR","metadata":{"order_id":"1042"}}""", request.Body);
         Assert.Equal("k3v9x2m7q8wz", charge.Id);
+        Assert.Null(charge.PaymentRequestQueued);
     }
 
     [Fact]
     public async Task AChargeIsCreatedWithEverythingAlreadyKnown()
     {
-        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("success_url", "https://example.com/orders/1042"), ("cancel_url", "https://example.com/cart"), ("success_message", "Thank you."))), 201);
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("success_url", "https://example.com/orders/1042"), ("cancel_url", "https://example.com/cart"), ("success_message", "Thank you."), ("payment_request_queued", false))), 201);
 
         var charge = await Client(http).Charges.CreateAsync(new ChargeCreateOptions
         {
@@ -49,6 +50,7 @@ public sealed class ChargeTests
         var sent = http.LastRequest.Json!;
         AssertJson("""[{"label":"Company","value":"Analytical Engines"}]""", sent["custom_fields"]!.ToJsonString());
         Assert.True(sent["send_email"]!.GetValue<bool>());
+        Assert.False(charge.PaymentRequestQueued);
         Assert.Equal("Pro plan, 1 year", sent["description"]!.GetValue<string>());
         Assert.Equal("https://example.com/orders/1042", charge.SuccessUrl);
         Assert.Equal("https://example.com/cart", charge.CancelUrl);

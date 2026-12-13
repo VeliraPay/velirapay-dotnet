@@ -46,7 +46,7 @@ public sealed class InvoiceService : Service
         }
     }
 
-    /// <summary>Email an open invoice to its customer, as a reminder when it was sent before. Throws a <see cref="ValidationException"/> when it has no customer email, and a <see cref="ConflictException"/> when it is not open or has expired.</summary>
+    /// <summary>Request an email for an open invoice, or a reminder if sent before. VeliraPay retries if the queue is unavailable. Throws a <see cref="ValidationException"/> when it has no customer email, and a <see cref="ConflictException"/> when it is not open or has expired.</summary>
     /// <param name="id">The invoice's id.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

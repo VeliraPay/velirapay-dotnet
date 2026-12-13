@@ -132,14 +132,20 @@ var charge = await velirapay.Charges.CreateAsync(new ChargeCreateOptions
     SuccessUrl = "https://example.com/orders/1042",            // a button back once they have paid
     CancelUrl = "https://example.com/cart",                    // a link back from the checkout
     SuccessMessage = "Thank you, your licence is on its way.", // on the page and in the receipt
-    SendEmail = true,                                          // email them the payment page straight away
+    // SendEmail = true, // In test mode, use an account member's email.
 });
 
 // For one of your payment links: the currency comes from the link, and so does the price when it is fixed.
 var linked = await velirapay.Charges.CreateAsync(new ChargeCreateOptions { PaymentLink = "p4n8r2t6y1ua", Asset = Asset.ETH });
 
 // With one of your coupons: FiatAmount is the lower price, and DiscountAmount what the coupon took off.
-var discounted = await velirapay.Charges.CreateAsync(new ChargeCreateOptions { PaymentLink = "p4n8r2t6y1ua", Asset = Asset.ETH, Coupon = "SPRING10" });
+var discounted = await velirapay.Charges.CreateAsync(new ChargeCreateOptions
+{
+    PaymentLink = "p4n8r2t6y1ua",
+    Asset = Asset.ETH,
+    Coupon = "SPRING10",
+    Customer = new CustomerOptions { Email = "ada@example.com" }, // required for a once-per-customer coupon
+});
 var discount = discounted.DiscountAmount; // 15.00
 
 var retrieved = await velirapay.Charges.RetrieveAsync("k3v9x2m7q8wz");
@@ -156,14 +162,16 @@ var hers = await velirapay.Charges.ListAsync(new ChargeListOptions
     CreatedFrom = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero),
 });
 
-// Email the customer the payment page, if you did not set SendEmail.
-await velirapay.Charges.SendAsync("k3v9x2m7q8wz");
+// Optional actions on a pending charge. Use an account member's email in test mode.
+// await velirapay.Charges.SendAsync("k3v9x2m7q8wz");
 
 // Only while the charge is pending and no transfer to it has been seen.
-await velirapay.Charges.CancelAsync("k3v9x2m7q8wz");
+// await velirapay.Charges.CancelAsync("k3v9x2m7q8wz");
 ```
 
 `SendAsync()` needs a customer email and only works while the charge is pending, or it throws a `ConflictException`. Creating a charge with `SendEmail` but no customer email throws a `ValidationException` and creates nothing. A charge can be emailed once every 10 minutes, and the accounts of one owner can send 100 emails to customers an hour between them, 10 until one of them has been paid in live mode: charges, invoices and refund notices together. Past either, a `RateLimitException` says how long to wait. In test mode, emails only go to members of your account.
+
+If `PaymentRequestQueued` is `false`, the charge was created but the queue rejected the payment email. Share the checkout URL or retry `SendAsync()` with the same charge ID. Queue acceptance does not confirm inbox delivery.
 
 `Metadata` holds up to 20 keys of at most 40 characters each. Values are strings of at most 500 characters, numbers, booleans or `null`.
 
@@ -301,14 +309,15 @@ var invoice = await velirapay.Invoices.CreateAsync(new InvoiceCreateOptions
     ExpiresAt = DateTimeOffset.UtcNow.AddDays(30), // no new payment can start after this
     SuccessUrl = "https://example.com/orders/1042",
     SuccessMessage = "Thank you, your receipt is on its way.", // on the page and in the receipt
-    SendEmail = true,
+    // SendEmail = true, // In test mode, use an account member's email.
 });
 
 var number = invoice.Number;  // "INV-0042"
 var page = invoice.HostedUrl; // where the customer pays
 
-await velirapay.Invoices.SendAsync(invoice.Id); // email it, or send a reminder
-await velirapay.Invoices.VoidAsync(invoice.Id);
+// Optional actions on an open invoice. Choose one.
+// await velirapay.Invoices.SendAsync(invoice.Id);
+// await velirapay.Invoices.VoidAsync(invoice.Id);
 
 var overdue = await velirapay.Invoices.ListAsync(new InvoiceListOptions { Overdue = true });
 var hers = await velirapay.Invoices.ListAsync(new InvoiceListOptions { Search = "grace@example.com" });
@@ -341,6 +350,8 @@ The invoice reads them back as `Subtotal`, `Discount`, `DiscountPercent` and `Ta
 An invoice names its customer by `CustomerName`, `CustomerEmail` or both. A name alone is enough, such as the buyer's username on your site (`CustomerName = "buyer_1042"`); leaving out both throws a `ValidationException`, whose `FirstError("customer_name")` says so, and creates nothing. `invoice.CustomerName` is `null` when only an email was given, and `invoice.CustomerEmail` when only a name was. Only an invoice with an email can be emailed: `CreateAsync()` with `SendEmail` but no `CustomerEmail` throws a `ValidationException` and creates nothing, and `SendAsync()` on an invoice without one throws a `ValidationException` too. `SuccessMessage` is what the customer is told once they have paid, in place of your account's own message.
 
 An invoice stays open until it is paid or voided, unless you give it `ExpiresAt`. From then on no new payment can start, though one the customer already started can still be finished in its coin, and an invoice still unpaid once nothing is under way is voided on its own, with `invoice.voided`. `SendAsync()` on an invoice that has expired or is no longer open throws a `ConflictException`. `invoice.ExpiresAt` reads it back, `null` when the invoice has none.
+
+VeliraPay can accept an email request while the queue is unavailable and retry it automatically. `invoice.SentAt` stays `null` until the first non-reminder email enters the queue. A reminder also triggers `invoice.sent` but leaves that timestamp unchanged. While a retry is pending, another send returns HTTP 429 with `Retry-After`. Check the invoice's email status in the dashboard before resending.
 
 An invoice can be emailed once every 10 minutes, and its emails count towards the hourly limit under [Charges](#charges); past either, `SendAsync()` throws a `RateLimitException`, and `CreateAsync()` with `SendEmail` throws it and creates nothing. In test mode, invoices are only emailed to members of your account, and anyone else is refused with a `ValidationException`.
 
@@ -399,7 +410,7 @@ var coupon = await velirapay.Coupons.CreateAsync(new CouponCreateOptions
     MaxRedemptions = 100,               // an open charge holds a use until it is paid, expires or is canceled
     OncePerCustomer = true,             // the customer's email is then required to use it
     PaymentLinks = ["p4n8r2t6y1ua"],    // empty for every link, and charges made without one
-    ExpiresAt = new DateTimeOffset(2026, 12, 31, 23, 59, 59, TimeSpan.Zero),
+    ExpiresAt = DateTimeOffset.UtcNow.AddDays(30),
 });
 
 var code = coupon.Id;              // "SPRING10": the code is the id, and is matched in any case
@@ -553,7 +564,8 @@ Some things to know:
 - **A second signature for a day after a rotation.** For a day after you rotate the signing secret, the `X-VeliraPay-Signature` header carries a `v1` made with the old secret too, so a receiver that still has the old one keeps working. `ConstructEvent()` accepts a delivery whichever `v1` matches.
 - **Signatures expire.** A signature more than 5 minutes from the current time is rejected, which stops an intercepted delivery from being replayed. Change the limit with the `tolerance` argument; `TimeSpan.Zero` turns the age check off.
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds, so queue slow work. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
-- **Failed deliveries are retried.** A delivery is tried 14 times over about 3 days: after 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. An endpoint whose deliveries fail 15 times in a row is switched off until you switch it back on, and what it missed is not sent again on its own: [resend it](#webhook-endpoints).
+- **VeliraPay makes up to 14 attempts per delivery.** After the first attempt, retries follow in 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. A test event gets one attempt, even on a paused endpoint.
+- **VeliraPay pauses an endpoint after 15 failed deliveries since its last success.** Test failures, skipped deliveries while paused and failures on VeliraPay's side don't count. Owners and admins get failure alerts at most once a day per endpoint and an extra alert when the endpoint is paused. Once you resume it, use `WebhookEndpoints.RetryDeliveryAsync()` to retry a delivery from the 30-day log. Each manual retry starts a new round of attempts with the same delivery ID.
 - **Skip duplicates by event.** A retried delivery keeps its id (`webhookEvent.Id`, the `X-VeliraPay-Delivery` header), but each endpoint gets its own copy of an event under its own id. `webhookEvent.EventId` is the same on every copy, and is the event's id in the events API, so `EventId ?? Id` is the key to remember.
 - **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them. Before fulfilling on either, check `AcceptedAt` on the charge that paid, `webhookEvent.Charge` or the paid entry of `webhookEvent.Invoice.Charges`. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `velirapay.Charges.RetrieveAsync(webhookEvent.Charge!.Id)`.
@@ -616,7 +628,7 @@ await velirapay.WebhookEndpoints.RetryDeliveryAsync(endpoint.Id, "9d2e0b8a-…")
 await velirapay.WebhookEndpoints.DeleteAsync(endpoint.Id);
 ```
 
-Adding an endpoint, giving one a new URL, `VerifyAsync()`, `TestAsync()` and `RetryDeliveryAsync()` each send the endpoint a request, so together they are limited to 10 a minute per key. Past that the API answers 429: a short wait is [retried](#retries-and-idempotency) for you, and a longer one throws a `RateLimitException` whose `RetryAfter` says how long to wait. Deliveries are kept for 30 days, and like a charge's refund requests they are a paged list without an `IteratorAsync()` ([Lists and pagination](#lists-and-pagination)).
+Adding an endpoint, giving one a new URL, `VerifyAsync()`, `TestAsync()` and `RetryDeliveryAsync()` each send the endpoint a request, so they share two limits. Each key gets 10 requests a minute. The account gets 30 a minute across all keys, dashboard users and AI apps in both modes combined. The API returns 429 at either limit. A short wait is [retried](#retries-and-idempotency) for you, and a longer one throws a `RateLimitException` whose `RetryAfter` says how long to wait. Deliveries are kept for 30 days, and like a charge's refund requests they are a paged list without an `IteratorAsync()` ([Lists and pagination](#lists-and-pagination)).
 
 If the answer that adds an endpoint or rotates its secret is lost, its secret is gone: see [Retries and idempotency](#retries-and-idempotency).
 
@@ -870,6 +882,8 @@ catch (ApiException exception)
 
 ## Retries and idempotency
 
+Each key can make 120 requests a minute. The limit across keys on the same IPv4 address or IPv6 /64 is 600 requests a minute.
+
 Requests that fail with a network error, a timeout, a rate limit (429) or an outage (502, 503, 504, and Cloudflare's 520 to 524) are tried again up to twice, waiting a little longer each time, or as long as the API's `Retry-After` header asks. A 500 is retried for reads only, since a write may have been carried out. A 409 is retried only when it carries a `Retry-After`: that is the API still working on an earlier request with the same idempotency key, and the retry gets that request's answer once it is done. A `Retry-After` longer than `MaxRetryAfter` (10 seconds unless [configured](#configuration) otherwise) is not waited out: the exception is thrown straight away, and its `RetryAfter` says how long to wait.
 
 While retries are on, each write carries an `Idempotency-Key` header, so the API carries out a retried request once. The library makes up a key per call; give your own to make a call safe to repeat across processes, such as after a crash:
@@ -930,6 +944,8 @@ await velirapay.Charges.SimulateAsync("k3v9x2m7q8wz", new ChargeSimulateOptions 
 ## Configuration
 
 ```csharp
+using VeliraPay;
+
 var velirapay = new VeliraPayClient(Environment.GetEnvironmentVariable("VELIRAPAY_API_KEY"), new VeliraPayClientOptions
 {
     BaseUrl = VeliraPayClient.DefaultBaseUrl,   // https://api.velirapay.com

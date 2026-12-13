@@ -15,6 +15,14 @@ public sealed class ContractTests
     /// <summary>The names of the corpus files.</summary>
     public static TheoryData<string> Corpus => [.. Directory.GetFiles(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "contract"), "*.json").Select(file => System.IO.Path.GetFileNameWithoutExtension(file)).Order(StringComparer.Ordinal)];
 
+    [Fact]
+    public void ACreatedChargeReportsThatItsPaymentRequestWasQueued()
+    {
+        var charge = new Charge(JsonSerializer.SerializeToElement(Fixture("contract/charge_created")));
+
+        Assert.True(charge.PaymentRequestQueued);
+    }
+
     [Theory]
     [MemberData(nameof(Corpus))]
     public void EveryFieldTheServerSendsReachesATypedProperty(string name)
@@ -41,7 +49,7 @@ public sealed class ContractTests
             "activity" => new Activity(json),
             "api_key" => new ApiKey(json),
             "asset" => new SupportedAsset(json),
-            "charge" => new Charge(json),
+            "charge" or "charge_created" => new Charge(json),
             "coupon" => new Coupon(json),
             "event" => new Event(json),
             "invitation" => new Invitation(json),

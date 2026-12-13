@@ -38,6 +38,7 @@ public sealed class Charge : ApiResource
         Transactions = JsonValues.Objects(data, "transactions", transaction => new Transaction(transaction));
         Timeline = [.. JsonValues.Records(data, "timeline").Select(entry => new ChargeTimelineEntry(JsonValues.String(entry, "event"), JsonValues.Date(entry, "time")))];
         CustomerEmail = JsonValues.NullableString(data, "customer_email");
+        PaymentRequestQueued = JsonValues.NullableBool(data, "payment_request_queued");
         CustomerName = JsonValues.NullableString(data, "customer_name");
         Customer = new Customer(MergedCustomer(data, CustomerEmail, CustomerName));
         CustomFields = [.. JsonValues.Records(data, "custom_fields").Select(field => new CustomFieldAnswer(JsonValues.String(field, "label"), JsonValues.String(field, "value")) { Type = JsonValues.String(field, "type", QuestionType.Text) })];
@@ -154,6 +155,9 @@ public sealed class Charge : ApiResource
 
     /// <summary>The customer's email address.</summary>
     public string? CustomerEmail { get; }
+
+    /// <summary>Whether the requested payment email was queued, or null when no outcome was returned.</summary>
+    public bool? PaymentRequestQueued { get; }
 
     /// <summary>The customer's name.</summary>
     public string? CustomerName { get; }

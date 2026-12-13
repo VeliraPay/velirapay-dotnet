@@ -119,7 +119,7 @@ public sealed class Invoice : ApiResource
     /// <summary>The charges made to pay the invoice, one per coin the customer tried.</summary>
     public IReadOnlyList<InvoiceCharge> Charges { get; }
 
-    /// <summary>When the invoice was emailed.</summary>
+    /// <summary>When the first invoice email entered the queue. Reminders leave this unchanged.</summary>
     public DateTimeOffset? SentAt { get; }
 
     /// <summary>When the customer first opened it.</summary>

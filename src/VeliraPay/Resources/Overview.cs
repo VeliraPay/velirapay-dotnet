@@ -219,7 +219,7 @@ public sealed record OverviewAttention
     /// <summary>How many payouts in each coin wait for a payout address.</summary>
     public required IReadOnlyList<OverviewWaitingPayouts> PayoutsWaitingForAddress { get; init; }
 
-    /// <summary>How many active webhook endpoints had a delivery fail in the last 7 days.</summary>
+    /// <summary>Number of active endpoints responsible for a failed delivery created in the last 7 days, excluding test events.</summary>
     public int FailingWebhookEndpoints { get; init; }
 }
 
