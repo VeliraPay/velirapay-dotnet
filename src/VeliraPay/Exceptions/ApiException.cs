@@ -38,7 +38,7 @@ public class ApiException : VeliraPayException
     /// <param name="response">The unsuccessful response.</param>
     public static ApiException FromResponse(ApiResponse response) => FromResponse(response, null);
 
-    /// <summary>Create the exception that matches the response's status, a conflict carrying the idempotency key the request was sent with.</summary>
+    /// <summary>Create the matching exception, keeping the request key on conflicts, rate limits and server errors.</summary>
     internal static ApiException FromResponse(ApiResponse response, string? idempotencyKey)
     {
         ArgumentNullException.ThrowIfNull(response);
@@ -55,8 +55,8 @@ public class ApiException : VeliraPayException
             404 => new NotFoundException(message, response),
             409 => new ConflictException(message, response, idempotencyKey),
             422 => new ValidationException(message, response),
-            429 => new RateLimitException(message, response),
-            >= 500 => new ServerException(message, response),
+            429 => new RateLimitException(message, response, idempotencyKey),
+            >= 500 => new ServerException(message, response, idempotencyKey),
             _ => new InvalidRequestException(message, response),
         };
     }

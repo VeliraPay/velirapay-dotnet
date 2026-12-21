@@ -201,7 +201,7 @@ public sealed class VeliraPayClient
 
         if (string.Equals(method.Method, HttpMethod.Get.Method, StringComparison.OrdinalIgnoreCase))
         {
-            return transport.RequestAsync(HttpMethod.Get, path, parameters, null, null, cancellationToken);
+            return transport.RequestAsync(HttpMethod.Get, path, parameters is null ? null : ParamsEncoder.Query(parameters), null, null, cancellationToken);
         }
 
         return transport.RequestAsync(method, path, null, parameters is null || parameters.Count == 0 ? null : parameters, requestOptions?.IdempotencyKey, cancellationToken);

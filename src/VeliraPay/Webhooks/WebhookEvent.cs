@@ -62,8 +62,8 @@ public sealed class WebhookEvent : ApiResource
     /// <summary>The value a verification delivery must be answered with, or null for every other delivery.</summary>
     public string? Challenge { get; }
 
-    /// <summary>Whether the event concerns real funds.</summary>
-    public bool IsLiveMode => Mode == VeliraPay.Mode.Live;
+    /// <summary>Whether this delivery is in live mode and is not a sample.</summary>
+    public bool IsLiveMode => Mode == VeliraPay.Mode.Live && !Test;
 
     /// <summary>Whether this is the challenge VeliraPay sends when an endpoint is added or moved, to be answered with <see cref="ChallengeResponse"/>.</summary>
     public bool IsVerification => Type == Webhook.VerificationEvent;

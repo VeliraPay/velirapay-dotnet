@@ -23,6 +23,9 @@ public sealed class ApiResponse
         decoded = new Lazy<JsonElement?>(Parse);
     }
 
+    /// <summary>The request key to reuse if the response cannot be read.</summary>
+    internal string? IdempotencyKey { get; init; }
+
     /// <summary>The HTTP status.</summary>
     public int Status { get; }
 

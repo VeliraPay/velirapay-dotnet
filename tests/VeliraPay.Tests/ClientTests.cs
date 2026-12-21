@@ -127,6 +127,20 @@ public sealed class ClientTests
         Assert.Equal("http://localhost:8000/v1/charges/k3v9x2m7q8wz", http.LastRequest.Uri.ToString());
     }
 
+    [Theory]
+    [InlineData("/v1/charges?", "page=2")]
+    [InlineData("/v1/charges#results", "page=2")]
+    [InlineData("/v1/charges?status=paid&", "status=paid&page=2")]
+    [InlineData("/v1/charges?search=Order%201042#results", "search=Order%201042&page=2")]
+    public async Task RawGetRequestsAddParametersToTheExistingQueryBeforeAnyFragment(string path, string expectedQuery)
+    {
+        var http = new MockHttp().Json(ListResponse([]));
+
+        await Client(http).RequestAsync(HttpMethod.Get, path, new Dictionary<string, object?> { ["page"] = 2 });
+
+        Assert.Equal(expectedQuery, http.LastRequest.Query);
+    }
+
     [Fact]
     public async Task RawRequestsSendParamsAsTheQueryOrTheBody()
     {

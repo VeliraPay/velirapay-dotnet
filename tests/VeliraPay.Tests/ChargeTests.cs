@@ -499,6 +499,21 @@ public sealed class ChargeTests
     }
 
     [Fact]
+    public async Task ChargeDateFiltersKeepFractionalSecondsInUtc()
+    {
+        var http = new MockHttp().Json(ListResponse([]));
+
+        await Client(http).Charges.ListAsync(new ChargeListOptions
+        {
+            CreatedFrom = new DateTimeOffset(2026, 12, 1, 1, 0, 0, TimeSpan.FromHours(2)).AddTicks(1),
+            CreatedTo = new DateTimeOffset(2026, 12, 1, 1, 1, 0, TimeSpan.FromHours(2)).AddTicks(1234567),
+        });
+
+        Assert.Equal("2026-11-30T23:00:00.0000001+00:00", http.LastRequest.QueryParameters["created_from"]);
+        Assert.Equal("2026-11-30T23:01:00.1234567+00:00", http.LastRequest.QueryParameters["created_to"]);
+    }
+
+    [Fact]
     public async Task AChargeIsCanceled()
     {
         var http = new MockHttp().Json(Data(Fixture("legacy_charge").With(("status", "canceled"))));

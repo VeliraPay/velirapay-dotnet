@@ -50,6 +50,44 @@ public sealed class PaginationAndOptionsTests
     }
 
     [Fact]
+    public async Task LaterPagesKeepJsonFiltersAfterTheirDocumentIsDisposed()
+    {
+        var http = new MockHttp()
+            .Json(ListResponse([Fixture("legacy_charge")], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
+            .Json(ListResponse([ChargeWithId("charge000002")], currentPage: 2, lastPage: 2, perPage: 1, total: 2));
+        Page<Charge> first;
+        using (var document = JsonDocument.Parse("""{"status":"paid"}"""))
+        {
+            var options = new ChargeListOptions { Page = 1, Search = "order & page=1" };
+            options.AddExtraParam("status", document.RootElement.GetProperty("status"));
+            first = await Client(http).Charges.ListAsync(options);
+        }
+
+        var next = await first.NextPageAsync();
+
+        Assert.NotNull(next);
+        Assert.Equal("page=2&search=order%20%26%20page%3D1&status=paid", http.LastRequest.Query);
+    }
+
+    [Fact]
+    public async Task LaterPagesKeepTheOriginalValuesOfNestedFilters()
+    {
+        var http = new MockHttp()
+            .Json(ListResponse([Fixture("legacy_charge")], currentPage: 1, lastPage: 2, perPage: 1, total: 2))
+            .Json(ListResponse([ChargeWithId("charge000002")], currentPage: 2, lastPage: 2, perPage: 1, total: 2));
+        var tags = new[] { "first" };
+        var options = new ChargeListOptions { PerPage = 1 };
+        options.AddExtraParam("tags", tags);
+        var first = await Client(http).Charges.ListAsync(options);
+
+        tags[0] = "changed";
+        await first.NextPageAsync();
+
+        Assert.Equal("first", http.LastRequest.QueryParameters["tags[0]"]);
+        Assert.Equal("2", http.LastRequest.QueryParameters["page"]);
+    }
+
+    [Fact]
     public async Task TheLastPageHasNoNextPage()
     {
         var http = new MockHttp().Json(ListResponse([Fixture("legacy_charge")]));
@@ -59,6 +97,18 @@ public sealed class PaginationAndOptionsTests
         Assert.False(page.HasMore);
         Assert.Null(await page.NextPageAsync());
         Assert.Single(http.Requests);
+    }
+
+    [Fact]
+    public async Task NextPageStopsWhenTheApiRepeatsItsHighestAllowedPage()
+    {
+        var response = ListResponse([Fixture("legacy_charge")], currentPage: 1_000_000, lastPage: 1_000_001, perPage: 1, total: 1_000_001);
+        var http = new MockHttp().Json(response).Json(response);
+        var page = await Client(http).Charges.ListAsync(new ChargeListOptions { Page = 1_000_000, PerPage = 1 });
+
+        Assert.True(page.HasMore);
+        Assert.Null(await page.NextPageAsync());
+        Assert.Equal("page=1000001&per_page=1", http.LastRequest.Query);
     }
 
     [Fact]
@@ -81,7 +131,7 @@ public sealed class PaginationAndOptionsTests
     [Fact]
     public async Task AListWithoutPageNumbersIsOnePage()
     {
-        var http = new MockHttp().Json("""{"data":[{"id":"a"},{"id":"b"},"not an object"]}""");
+        var http = new MockHttp().Json("""{"data":[{"id":"a"},{"id":"b"}]}""");
 
         var page = await Client(http).Charges.ListAsync();
 

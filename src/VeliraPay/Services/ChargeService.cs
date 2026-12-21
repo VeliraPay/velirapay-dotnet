@@ -159,7 +159,7 @@ public sealed class ChargeService : Service
     public async Task<RefundRequest> CancelRefundAsync(string id, string refundRequestId, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         => new(await RequestAsync(HttpMethod.Post, Path("/v1/charges/{id}/refund-requests/{id}/cancel", id, refundRequestId), null, requestOptions, cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Email the customer the payment page of a pending charge.</summary>
+    /// <summary>Email a pending charge before its rate lock ends. Throws a <see cref="ConflictException"/> (409) if a payment is detected on this charge or any other quote for the same invoice, including partial payments and late transfers awaiting review.</summary>
     /// <param name="id">The charge's id.</param>
     /// <param name="requestOptions">An idempotency key.</param>
     /// <param name="cancellationToken">Cancels the request.</param>

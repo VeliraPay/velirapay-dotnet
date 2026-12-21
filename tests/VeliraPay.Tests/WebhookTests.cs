@@ -507,6 +507,18 @@ public sealed class WebhookTests
     }
 
     [Fact]
+    public void ASampleOnALiveEndpointKeepsItsModeWithoutCountingAsLive()
+    {
+        const string payload = """{"event":"charge.paid","test":true,"mode":"live","data":{"charge":{"code":"testab12cd34","status":"paid"}}}""";
+
+        var webhookEvent = Webhook.ConstructEvent(payload, Webhook.GenerateSignatureHeader(payload, Secret), Secret);
+
+        Assert.Equal("live", webhookEvent.Mode);
+        Assert.True(webhookEvent.Test);
+        Assert.False(webhookEvent.IsLiveMode);
+    }
+
+    [Fact]
     public void TheVerificationChallengeIsRecognisedAndAnswered()
     {
         const string payload = """{"id":"0199f0c2-2b7a-7c0e-9d3a-5e8f1a2b3c4d","event":"webhook.verification","mode":"live","created_at":"2026-10-19T22:00:00.000000Z","data":{"challenge":"c4Lr9xT2mQ7vZ1"}}""";
@@ -514,6 +526,7 @@ public sealed class WebhookTests
         var webhookEvent = Webhook.ConstructEvent(payload, Webhook.GenerateSignatureHeader(payload, Secret), Secret);
 
         Assert.True(webhookEvent.IsVerification);
+        Assert.True(webhookEvent.IsLiveMode);
         Assert.True(webhookEvent.Is(Webhook.VerificationEvent));
         Assert.Equal("c4Lr9xT2mQ7vZ1", webhookEvent.Challenge);
         Assert.Equal("""{"challenge":"c4Lr9xT2mQ7vZ1"}""", webhookEvent.ChallengeResponse());

@@ -1,10 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace VeliraPay;
 
 /// <summary>Reads the attributes of the JSON objects the API answers with, leniently: a value of another type reads as missing.</summary>
-internal static class JsonValues
+internal static partial class JsonValues
 {
     /// <summary>An empty JSON object.</summary>
     public static readonly JsonElement EmptyObject = Parse("{}");
@@ -131,11 +132,9 @@ internal static class JsonValues
             return null;
         }
 
-        if (IsDay(text))
+        if (!IsoDate().IsMatch(text))
         {
-            return DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
-                ? new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
-                : null;
+            return null;
         }
 
         return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : null;
@@ -143,19 +142,7 @@ internal static class JsonValues
 
     /// <summary>Read a day, given as a date or as a timestamp, whose own day it is.</summary>
     public static DateOnly? Day(JsonElement data, string key)
-    {
-        if (!TryGet(data, key, out var value) || value.ValueKind != JsonValueKind.String || value.GetString() is not { Length: > 0 } text)
-        {
-            return null;
-        }
-
-        if (IsDay(text))
-        {
-            return DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
-        }
-
-        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? DateOnly.FromDateTime(parsed.DateTime) : null;
-    }
+        => Date(data, key) is { } parsed ? DateOnly.FromDateTime(parsed.DateTime) : null;
 
     /// <summary>Read a list of strings.</summary>
     public static IReadOnlyList<string> Strings(JsonElement data, string key) => NullableStrings(data, key) ?? [];
@@ -289,7 +276,9 @@ internal static class JsonValues
         return document.RootElement.Clone();
     }
 
-    /// <summary>Whether a value is a date written as YYYY-MM-DD.</summary>
-    private static bool IsDay(string text)
-        => text.Length == 10 && text[4] == '-' && text[7] == '-' && text.Where((character, index) => index is not (4 or 7)).All(char.IsAsciiDigit);
+    /// <summary>Require the API's date and time formats before parsing can fill in missing parts.</summary>
+    [GeneratedRegex(@"\A[0-9]{4}-[0-9]{2}-[0-9]{2}" +
+                    @"(?:[Tt ](?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9](?:\.[0-9]{1,9})?)?" +
+                    @"(?:[Zz]|[+-][0-9]{2}(?::?[0-5][0-9])?)?)?\z")]
+    private static partial Regex IsoDate();
 }

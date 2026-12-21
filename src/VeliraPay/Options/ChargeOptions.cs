@@ -127,7 +127,10 @@ public sealed class ChargeListOptions : ListOptions
 /// <summary>A refund you sent the customer from your own wallet, to record against a charge.</summary>
 public sealed class RefundOptions : BaseOptions
 {
-    /// <summary>How much was sent back, in the charge's coin.</summary>
+    /// <summary>
+    /// How much was sent back, in the charge's coin. The amount must equal a whole number of the coin's base units.
+    /// The API allows trailing zeros up to 18 fractional digits in total.
+    /// </summary>
     public required decimal Amount { get => Get<decimal?>("amount") ?? 0m; set => Set("amount", value); }
 
     /// <summary>The hash of the transaction that carried it.</summary>
@@ -140,7 +143,11 @@ public sealed class RefundOptions : BaseOptions
 /// <summary>A refund to start for a charge, which sets its amount aside at once. VeliraPay never sends it: you do, from your own wallet.</summary>
 public sealed class RefundRequestCreateOptions : BaseOptions
 {
-    /// <summary>How much to send back, in the charge's coin, with at most 18 decimal places: no more than what is left to refund, the network surcharge, the processing fee the customer paid, earlier refunds and other open refunds left out.</summary>
+    /// <summary>
+    /// How much to send back, in the charge's coin. The amount must equal a whole number of the coin's base units.
+    /// The API allows trailing zeros up to 18 fractional digits in total.
+    /// The refundable balance excludes the network surcharge, any processing fee the customer paid, earlier refunds and other open refund requests.
+    /// </summary>
     public required decimal Amount { get => Get<decimal?>("amount") ?? 0m; set => Set("amount", value); }
 
     /// <summary>Why it is made, up to 255 characters.</summary>

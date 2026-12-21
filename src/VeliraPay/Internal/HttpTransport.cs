@@ -38,8 +38,8 @@ internal sealed class HttpTransport
     /// <summary>The response to the most recent request, whichever finished last.</summary>
     public ApiResponse? LastResponse => Volatile.Read(ref lastResponse);
 
-    /// <summary>Send a request and return the successful response: the query parameters go in its URL, nulls left out, and the body parameters, when given, in its JSON body.</summary>
-    public async Task<ApiResponse> RequestAsync(HttpMethod method, string path, IEnumerable<KeyValuePair<string, object?>>? query, IEnumerable<KeyValuePair<string, object?>>? body, string? idempotencyKey, CancellationToken cancellationToken)
+    /// <summary>Send the encoded query pairs in the URL and the body parameters, when given, as JSON.</summary>
+    public async Task<ApiResponse> RequestAsync(HttpMethod method, string path, IReadOnlyList<string>? query, IEnumerable<KeyValuePair<string, object?>>? body, string? idempotencyKey, CancellationToken cancellationToken)
     {
         method = Normalize(method);
 
@@ -128,7 +128,7 @@ internal sealed class HttpTransport
             using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, attempt.Token).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(attempt.Token).ConfigureAwait(false);
 
-            return new ApiResponse((int)response.StatusCode, Headers(response), body);
+            return new ApiResponse((int)response.StatusCode, Headers(response), body) { IdempotencyKey = idempotencyKey };
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested && attempt.IsCancellationRequested)
         {
@@ -165,17 +165,21 @@ internal sealed class HttpTransport
     }
 
     /// <summary>The address of a path, with its query string.</summary>
-    private string Url(string path, IEnumerable<KeyValuePair<string, object?>>? query)
+    private string Url(string path, IReadOnlyList<string>? query)
     {
         var url = $"{baseUrl}/{path.TrimStart('/')}";
-        var queryString = query is null ? string.Empty : ParamsEncoder.Query(query);
 
-        if (queryString.Length == 0)
+        if (query is null || query.Count == 0)
         {
             return url;
         }
 
-        return url + (url.Contains('?', StringComparison.Ordinal) ? '&' : '?') + queryString;
+        var address = new UriBuilder(url);
+        var existing = address.Query.TrimEnd('&');
+        var parameters = string.Join('&', query);
+        address.Query = existing.Length > 1 ? existing + '&' + parameters : parameters;
+
+        return address.Uri.AbsoluteUri;
     }
 
     /// <summary>Whether sending failed to reach the API, or to read its answer, rather than the code calling it failing.</summary>

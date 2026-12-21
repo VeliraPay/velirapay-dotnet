@@ -323,7 +323,7 @@ var overdue = await velirapay.Invoices.ListAsync(new InvoiceListOptions { Overdu
 var hers = await velirapay.Invoices.ListAsync(new InvoiceListOptions { Search = "grace@example.com" });
 ```
 
-Give `Amount` instead of `Items` to bill a single total. An invoice takes no coupon, and the charges made to pay it, one per coin the customer tried, are in `invoice.Charges`.
+Give `Amount` instead of `Items` to bill a single total. Invoices do not take coupons. `invoice.Charges` lists all charges for the invoice, including earlier quotes. The same coin can appear more than once.
 
 `ProcessingFeePaidBy` says who pays the processing fee once the customer picks a coin: `FeePayer.Customer` adds it on top of the total, which each charge gives as its `ProcessingSurcharge`. Left out, `invoice.ProcessingFeePaidBy` is `null` and the account's default applies as it is when the customer pays.
 
@@ -560,7 +560,7 @@ Some things to know:
 
 - **Answer the verification challenge.** When an endpoint is added, or its URL changes, VeliraPay sends it a signed `webhook.verification` delivery and sends it nothing else until it answers with HTTP 200 and the challenge, as `ChallengeResponse()` gives it. Endpoint URLs must use `https://`.
 - **Read metadata defensively.** `charge.Metadata` holds only what was given when the charge was created: a charge made on a payment link, in the dashboard or to pay an invoice has none of your keys, and a value can be a number or a boolean rather than a string. Use `TryGetValue`, and `ToString()` rather than `GetString()`, which throws on a number. A delivery that throws answers 500 and is sent again for three days.
-- **Test mode has its own endpoints.** An endpoint added in test mode receives only test-mode events, whose `webhookEvent.Mode` is `"test"` and `IsLiveMode` false, and a live one only live events. If one URL serves both, check `IsLiveMode` before shipping anything. `webhookEvent.Test` marks the samples that the dashboard's "Send test event" and `WebhookEndpoints.TestAsync()` send, whose charge is made up and which have no `EventId`.
+- **Test mode has its own endpoints.** `webhookEvent.Mode` is `"test"` or `"live"` according to the endpoint. The dashboard's "Send test event" and `WebhookEndpoints.TestAsync()` send a sample `charge.paid` with `webhookEvent.Test` set to `true` and no `EventId`. On a live endpoint, `Mode` stays `"live"` but `IsLiveMode` is `false` for the sample. Check both `Test` and `IsLiveMode` before shipping anything.
 - **A second signature for a day after a rotation.** For a day after you rotate the signing secret, the `X-VeliraPay-Signature` header carries a `v1` made with the old secret too, so a receiver that still has the old one keeps working. `ConstructEvent()` accepts a delivery whichever `v1` matches.
 - **Signatures expire.** A signature more than 5 minutes from the current time is rejected, which stops an intercepted delivery from being replayed. Change the limit with the `tolerance` argument; `TimeSpan.Zero` turns the age check off.
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds, so queue slow work. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
@@ -858,7 +858,7 @@ A failed request throws an exception carrying the API's message. They all extend
 | `RateLimitException` | Too many requests (429), including emails to customers and charges past their limits. `RetryAfter` says how long to wait. |
 | `ServerException` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
 | `InvalidRequestException` | Any other answer that is not a success, such as a 400. |
-| `UnexpectedResponseException` | A successful answer the library cannot read. |
+| `UnexpectedResponseException` | A 2xx response the library cannot read. The write may have succeeded. If you retry it, reuse the exception’s `IdempotencyKey` when present. |
 | `ConnectionException` | The API could not be reached, or did not answer in time, after any retries. `IdempotencyKey` is the key a write was sent with, to repeat it safely. |
 | `SignatureVerificationException` | A webhook's signature is missing, does not match, or is too old. |
 | `InvalidArgumentException` | The library was given something it cannot use, such as an API key that does not start with `vp_live_` or `vp_test_`. |
@@ -903,6 +903,8 @@ What the API does with a key:
 - A key covers one account, one mode, one method and one path, and every API key of that account and mode shares it. Reusing it with a different serialized JSON body or query string throws a `ConflictException`. Keep the body bytes unchanged, including property order and whitespace, even when the decoded values would be the same.
 - A request holds its key for up to three minutes while it is processed; another one with the same key in that time gets a 409 with `Retry-After: 1`, which the library waits out and retries.
 - The API accepts at most 255 bytes. The library requires printable ASCII, where each character is one byte, and rejects blank or non-ASCII values with `InvalidArgumentException` before sending a request.
+
+`ServerException` and `RateLimitException` both carry the request’s `IdempotencyKey`. If a write times out and its retry hits a rate limit, the original write may have succeeded. Wait for the `RetryAfter` interval when given, then retry the same request with that key.
 
 When the API still cannot be reached after the retries, a write may have been carried out all the same, so the `ConnectionException`'s `IdempotencyKey` holds the key it was sent with, the one the library made up included: repeating the call with `new RequestOptions { IdempotencyKey = exception.IdempotencyKey }` is safe, and gets the first request's answer if it succeeded.
 

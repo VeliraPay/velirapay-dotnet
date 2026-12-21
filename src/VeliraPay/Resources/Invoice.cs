@@ -116,7 +116,7 @@ public sealed class Invoice : ApiResource
     /// <summary>The printable invoice; null in a payload that leaves it out, such as an older webhook.</summary>
     public string? DocumentUrl { get; }
 
-    /// <summary>The charges made to pay the invoice, one per coin the customer tried.</summary>
+    /// <summary>All charges made to pay the invoice. The same coin can appear more than once.</summary>
     public IReadOnlyList<InvoiceCharge> Charges { get; }
 
     /// <summary>When the first invoice email entered the queue. Reminders leave this unchanged.</summary>
@@ -143,7 +143,7 @@ public sealed class Invoice : ApiResource
     /// <summary>What the customer is told once they have paid, or null when the account's own message applies.</summary>
     public string? SuccessMessage { get; }
 
-    /// <summary>Whether the invoice can still be paid.</summary>
+    /// <summary>Whether the invoice status is open. An expired invoice cannot start a new payment.</summary>
     public bool IsOpen => Status == InvoiceStatus.Open;
 
     /// <summary>Whether the invoice was paid.</summary>
@@ -153,7 +153,7 @@ public sealed class Invoice : ApiResource
     public bool IsVoid => Status == InvoiceStatus.Void;
 }
 
-/// <summary>A charge made to pay an invoice, one per coin the customer tried.</summary>
+/// <summary>A charge made to pay an invoice.</summary>
 /// <param name="Id">The charge's id.</param>
 /// <param name="Status">One of the <see cref="ChargeStatus"/> values.</param>
 /// <param name="Asset">The coin the customer tried.</param>

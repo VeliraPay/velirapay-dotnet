@@ -135,6 +135,28 @@ public sealed class ErrorTests
     }
 
     [Fact]
+    public async Task ATruncated201KeepsTheGeneratedWriteKey()
+    {
+        var http = new MockHttp().Text("{\"data\":", 201, "application/json");
+
+        var exception = await Assert.ThrowsAsync<UnexpectedResponseException>(() => Client(http, maxRetries: 2).Charges.CreateAsync(new ChargeCreateOptions { Amount = 25m, Currency = "USD", Asset = "BTC" }));
+
+        Assert.Single(http.Requests);
+        Assert.NotNull(exception.IdempotencyKey);
+        Assert.Equal(http.Requests[0].Header("Idempotency-Key"), exception.IdempotencyKey);
+    }
+
+    [Fact]
+    public async Task A200WithoutTheChargeKeepsTheGivenWriteKey()
+    {
+        var http = new MockHttp().Json("""{"data":null}""");
+
+        var exception = await Assert.ThrowsAsync<UnexpectedResponseException>(() => Client(http).Charges.CancelAsync("k3v9x2m7q8wz", new RequestOptions { IdempotencyKey = "cancel-1" }));
+
+        Assert.Equal("cancel-1", exception.IdempotencyKey);
+    }
+
+    [Fact]
     public async Task ASuccessfulResponseThatIsNotJsonIsReported()
     {
         var http = new MockHttp().Text("<html>Maintenance</html>", 200, "text/html");
@@ -142,6 +164,7 @@ public sealed class ErrorTests
         var exception = await Assert.ThrowsAsync<UnexpectedResponseException>(() => Client(http).Charges.RetrieveAsync("k3v9x2m7q8wz"));
 
         Assert.Equal(200, exception.Status);
+        Assert.Null(exception.IdempotencyKey);
     }
 
     [Fact]
@@ -153,6 +176,35 @@ public sealed class ErrorTests
 
         Assert.Contains("without the object", exception.Message, StringComparison.Ordinal);
         await Assert.ThrowsAsync<UnexpectedResponseException>(() => Client(http).Charges.ListAsync());
+    }
+
+    [Theory]
+    [InlineData("""{"data":[{"id":"a"},{"id":"b"},"not an object"]}""")]
+    [InlineData("""{"data":[{"id":"k3v9x2m7q8wz"},null]}""")]
+    public async Task AMalformedListItemIsReportedInsteadOfReturningAPartialPage(string body)
+    {
+        var http = new MockHttp().Json(body);
+
+        var exception = await Assert.ThrowsAsync<UnexpectedResponseException>(() => Client(http).Charges.ListAsync());
+
+        Assert.Equal(200, exception.Status);
+    }
+
+    [Fact]
+    public async Task AnEmptyObjectCannotStandInForACharge()
+    {
+        var http = new MockHttp().Json("""{"data":{}}""");
+
+        await Assert.ThrowsAsync<UnexpectedResponseException>(() => Client(http).Charges.RetrieveAsync("k3v9x2m7q8wz"));
+    }
+
+    [Fact]
+    public async Task AnEmptyRefundRequestOnALaterPageIsReported()
+    {
+        var http = new MockHttp().Json("""{"data":[{"id":"first"}],"meta":{"last_page":2}}""").Json("""{"data":[{}]}""");
+        var page = await Client(http).Charges.RefundRequestsAsync("k3v9x2m7q8wz");
+
+        await Assert.ThrowsAsync<UnexpectedResponseException>(() => page.NextPageAsync());
     }
 
     [Fact]

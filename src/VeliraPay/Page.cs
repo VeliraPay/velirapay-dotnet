@@ -52,7 +52,7 @@ public sealed class Page<T> : IReadOnlyList<T>
     /// <summary>The <see cref="Currency"/> values prices can be given in, which the list of the coins on offer carries; empty for every other list.</summary>
     public IReadOnlyList<string> Currencies { get; }
 
-    /// <summary>Whether there are pages after this one.</summary>
+    /// <summary>Whether the API reports more pages.</summary>
     public bool HasMore => CurrentPage < LastPage;
 
     /// <summary>Whether this page holds no objects.</summary>
@@ -65,10 +65,19 @@ public sealed class Page<T> : IReadOnlyList<T>
     /// <param name="index">The position, from 0.</param>
     public T this[int index] => Data[index];
 
-    /// <summary>Fetch the next page, or null when this is the last.</summary>
+    /// <summary>Fetch the next page. A null result while <see cref="HasMore"/> is true means the API did not advance.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<Page<T>?> NextPageAsync(CancellationToken cancellationToken = default)
-        => HasMore ? await fetch(CurrentPage + 1, cancellationToken).ConfigureAwait(false) : null;
+    {
+        if (!HasMore)
+        {
+            return null;
+        }
+
+        var next = await fetch(CurrentPage + 1, cancellationToken).ConfigureAwait(false);
+
+        return next.CurrentPage > CurrentPage ? next : null;
+    }
 
     /// <summary>Iterate over the objects on this page and every page after it, fetching each as it is reached.</summary>
     /// <param name="cancellationToken">Cancels the requests.</param>
@@ -92,7 +101,7 @@ public sealed class Page<T> : IReadOnlyList<T>
 
             var next = await page.NextPageAsync(cancellationToken).ConfigureAwait(false);
 
-            if (next is null || next.CurrentPage <= page.CurrentPage)
+            if (next is null)
             {
                 yield break;
             }

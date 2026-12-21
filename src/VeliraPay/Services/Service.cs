@@ -39,7 +39,7 @@ public abstract class Service
     }
 
     /// <summary>Fetch one page of a list.</summary>
-    private protected async Task<Page<T>> PageAsync<T>(string path, IReadOnlyList<KeyValuePair<string, object?>> query, Func<JsonElement, T> hydrate, CancellationToken cancellationToken)
+    private protected async Task<Page<T>> PageAsync<T>(string path, IReadOnlyList<string> query, Func<JsonElement, T> hydrate, CancellationToken cancellationToken)
         where T : ApiResource
     {
         var response = await Transport.RequestAsync(HttpMethod.Get, path, query, null, null, cancellationToken).ConfigureAwait(false);
@@ -57,13 +57,13 @@ public abstract class Service
             (page, token) => PageAsync(path, WithPage(query, page), hydrate, token));
     }
 
-    /// <summary>The parameters of a list request, copied so later changes to the options do not reach the pages after it.</summary>
-    private protected static IReadOnlyList<KeyValuePair<string, object?>> Query(BaseOptions? options) => options is null ? [] : [.. options.Parameters];
+    /// <summary>Capture the filters before a caller can change them or dispose their JSON document.</summary>
+    private protected static IReadOnlyList<string> Query(BaseOptions? options) => options is null ? [] : ParamsEncoder.Query(options.Parameters);
 
     /// <summary>Read the object under a response's "data" key.</summary>
     private protected static JsonElement Data(ApiResponse response)
     {
-        if (!JsonValues.TryGet(response.Json(), "data", out var data) || data.ValueKind != JsonValueKind.Object)
+        if (!JsonValues.TryGet(response.Json(), "data", out var data) || data.ValueKind != JsonValueKind.Object || data.GetPropertyCount() == 0)
         {
             throw new UnexpectedResponseException("The VeliraPay API answered without the object it was asked for.", response);
         }
@@ -83,7 +83,15 @@ public abstract class Service
             throw new UnexpectedResponseException("The VeliraPay API answered without the list it was asked for.", response);
         }
 
-        return data.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object);
+        foreach (var item in data.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object || item.GetPropertyCount() == 0)
+            {
+                throw new UnexpectedResponseException("The VeliraPay API must return a non-empty object for each list item.", response);
+            }
+
+            yield return item;
+        }
     }
 
     /// <summary>Build a path with the given ids escaped into its {id} placeholders, in order.</summary>
@@ -113,18 +121,19 @@ public abstract class Service
     }
 
     /// <summary>The parameters of a list request with another page.</summary>
-    private static List<KeyValuePair<string, object?>> WithPage(IReadOnlyList<KeyValuePair<string, object?>> query, int page)
+    private static List<string> WithPage(IReadOnlyList<string> query, int page)
     {
-        var parameters = new List<KeyValuePair<string, object?>>(query);
-        var index = parameters.FindIndex(parameter => parameter.Key == "page");
+        var parameters = new List<string>(query);
+        var index = parameters.FindIndex(pair => pair.StartsWith("page=", StringComparison.Ordinal));
+        var number = FormattableString.Invariant($"page={page}");
 
         if (index >= 0)
         {
-            parameters[index] = new KeyValuePair<string, object?>("page", page);
+            parameters[index] = number;
         }
         else
         {
-            parameters.Add(new KeyValuePair<string, object?>("page", page));
+            parameters.Add(number);
         }
 
         return parameters;

@@ -75,8 +75,10 @@ public sealed class RetryTests
 
         Assert.Equal(2, http.Requests.Count);
 
-        await Assert.ThrowsAsync<ServerException>(() => Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges/k3v9x2m7q8wz/cancel", null, null, null, default));
+        var error = await Assert.ThrowsAsync<ServerException>(() => Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges/k3v9x2m7q8wz/cancel", null, null, null, default));
         Assert.Equal(3, http.Requests.Count);
+        Assert.NotNull(error.IdempotencyKey);
+        Assert.Equal(http.Requests[2].Header("Idempotency-Key"), error.IdempotencyKey);
     }
 
     [Fact]
@@ -86,14 +88,30 @@ public sealed class RetryTests
 
         var exception = await Assert.ThrowsAsync<RateLimitException>(() => Transport(http, delays).RequestAsync(HttpMethod.Get, "/v1/charges", null, null, null, default));
 
+        Assert.Null(exception.IdempotencyKey);
         Assert.Equal(TimeSpan.FromSeconds(60), exception.RetryAfter);
         Assert.Single(http.Requests);
         Assert.Empty(delays);
     }
 
+    [Fact]
+    public async Task ARateLimitAfterAGatewayTimeoutKeepsTheOriginalWriteKey()
+    {
+        var http = new MockHttp()
+            .Json("""{"message":"Gateway Timeout"}""", 504)
+            .Json("""{"message":"Too Many Attempts."}""", 429, ("Retry-After", "60"));
+
+        var error = await Assert.ThrowsAsync<RateLimitException>(() => Transport(http, delays).RequestAsync(HttpMethod.Post, "/v1/charges", null, Body, null, default));
+
+        Assert.NotNull(error.IdempotencyKey);
+        Assert.Equal(http.Requests[0].Header("Idempotency-Key"), error.IdempotencyKey);
+        Assert.Equal(TimeSpan.FromSeconds(60), error.RetryAfter);
+    }
+
     [Theory]
     [InlineData(409, typeof(ConflictException))]
     [InlineData(503, typeof(ServerException))]
+    [InlineData(504, typeof(ServerException))]
     public async Task AnyRetryAfterLongerThanTheLongestIsThrownStraightAway(int status, Type exceptionType)
     {
         var http = new MockHttp().Json("""{"message":"Try again later."}""", status, ("Retry-After", "11"));
@@ -102,6 +120,10 @@ public sealed class RetryTests
 
         Assert.IsType(exceptionType, exception);
         Assert.Equal(TimeSpan.FromSeconds(11), exception.RetryAfter);
+        if (exception is ServerException server)
+        {
+            Assert.Equal(http.Requests[0].Header("Idempotency-Key"), server.IdempotencyKey);
+        }
         Assert.Single(http.Requests);
         Assert.Empty(delays);
     }

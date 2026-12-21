@@ -7,6 +7,39 @@ namespace VeliraPay.Tests;
 public sealed class InvoiceAndLinkTests
 {
     [Fact]
+    public void InvoiceDatesDoNotGuessTheMonthOrSupplyTodaysDate()
+    {
+        var invoice = new Invoice(Element(new JsonObject
+        {
+            ["due_at"] = "05/12/2027",
+            ["paid_at"] = "09:45",
+            ["expires_at"] = "2026-02-29T12:30:45Z",
+            ["voided_at"] = "2026-11-20T24:00:00Z",
+        }));
+
+        Assert.Null(invoice.DueAt);
+        Assert.Null(invoice.PaidAt);
+        Assert.Null(invoice.ExpiresAt);
+        Assert.Null(invoice.VoidedAt);
+    }
+
+    [Fact]
+    public void InvoiceTimesAssumeUtcOnlyWhenNoOffsetIsGiven()
+    {
+        var invoice = new Invoice(Element(new JsonObject
+        {
+            ["due_at"] = "2028-02-29",
+            ["created_at"] = "2028-02-28 09:00:00",
+            ["sent_at"] = "2028-02-28T15:15:00.123456+05:30",
+        }));
+
+        Assert.Equal(new DateOnly(2028, 2, 29), invoice.DueAt);
+        Assert.Equal(new DateTimeOffset(2028, 2, 28, 9, 0, 0, TimeSpan.Zero), invoice.CreatedAt);
+        Assert.Equal(TimeSpan.FromMinutes(330), invoice.SentAt?.Offset);
+        Assert.Equal(new DateTimeOffset(2028, 2, 28, 9, 45, 0, 123, 456, TimeSpan.Zero), invoice.SentAt);
+    }
+
+    [Fact]
     public async Task AnInvoiceIsCreatedWithItsDueDateAsADay()
     {
         var http = new MockHttp().Json(Data(Fixture("legacy_invoice")), 201);
