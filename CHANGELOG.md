@@ -2,6 +2,15 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.2.18 - 2026-12-21
+
+- Added: `RateLimitException.IdempotencyKey` and `ServerException.IdempotencyKey`, as `ConflictException` and `ConnectionException` already had, and `UnexpectedResponseException.IdempotencyKey`, since a 2xx answer the library could not read may stand for a write that was carried out. A write that timed out and whose retry was refused for its rate, failed on VeliraPay's side or could not be read can be repeated safely with that key, after the `RetryAfter` interval when given.
+- Fixed: every attempt of a request sends the same bytes, and a list's query is written once for all its pages. A `DateTimeOffset` you pass is sent with its fractions of a second.
+- Fixed: dates the API sends are read only when they are ISO 8601 and the day exists, and as null otherwise.
+- Fixed: a list item that is not an object, or an answer whose object is empty, throws an `UnexpectedResponseException` rather than being left out. `Page.NextPageAsync()` returns null when the API answers with a page that does not move past the current one.
+- Changed: `WebhookEvent.IsLiveMode` is false for the sample the dashboard's "Send test event" button and `WebhookEndpoints.TestAsync()` send, even to a live endpoint, whose `Mode` stays `live`.
+- Summaries and the README follow the API: `Charges.SendAsync()` and `Invoices.SendAsync()` answer 409 once a payment is detected on any quote of the invoice, partial and late transfers included, a refund's amount has to be a whole number of the coin's smallest unit, and an invoice's `Charges` lists every quote, the same coin possibly more than once.
+
 ## 0.2.17 - 2026-12-13
 
 - Added: `Charge.PaymentRequestQueued` says how the payment email of a charge created with `SendEmail` went: `true` once the queue has it, `false` when the charge was created but the queue would not take the email, so share the checkout URL or call `Charges.SendAsync()` with the same id, and `null` when the API gives no outcome, as for a charge created without `SendEmail`. Queue acceptance does not confirm delivery to the inbox.
