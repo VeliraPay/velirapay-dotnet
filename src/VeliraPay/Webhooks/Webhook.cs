@@ -185,10 +185,10 @@ public static class Webhook
         return $"t={time},v1={Encoding.ASCII.GetString(Sign(payload, secret, time))}";
     }
 
-    /// <summary>The HMAC-SHA256, in lowercase hex, of "{timestamp}.{payload}" under the secret.</summary>
+    /// <summary>The HMAC-SHA256, in lowercase hex, of "{timestamp}.{payload}" under the secret, less the line break of a file it was read from.</summary>
     private static byte[] Sign(ReadOnlySpan<byte> payload, string secret, string timestamp)
     {
-        using var hmac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(secret));
+        using var hmac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(secret.Trim()));
         hmac.AppendData(Encoding.ASCII.GetBytes($"{timestamp}."));
         hmac.AppendData(payload);
 

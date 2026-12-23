@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Fixed: a webhook signing secret with spaces or a line break around it, as one read from a file or a mounted secret has, is used without them. Every genuine delivery was refused before, which after a rotation went unnoticed until the endpoint was switched off.
+- The README says that `IteratorAsync()` passes over objects when others leave the list it walks meanwhile: collect the list first.
+
 ## 0.2.18 - 2026-12-21
 
 - Added: `RateLimitException.IdempotencyKey` and `ServerException.IdempotencyKey`, as `ConflictException` and `ConnectionException` already had, and `UnexpectedResponseException.IdempotencyKey`, since a 2xx answer the library could not read may stand for a write that was carried out. A write that timed out and whose retry was refused for its rate, failed on VeliraPay's side or could not be read can be repeated safely with that key, after the `RetryAfter` interval when given.

@@ -826,7 +826,7 @@ var total = page.Total;
 var next = page.HasMore ? await page.NextPageAsync() : null;
 ```
 
-`IteratorAsync()` walks every page, fetching each one as it is reached. Every paged list has one but webhook deliveries and a charge's refund requests, whose first page walks on with `AutoPagingIteratorAsync()`:
+`IteratorAsync()` walks every page, fetching each one as it is reached. When objects leave the list meanwhile, as when you archive the active payment links it gives you, those after them move onto a page already read and are passed over, so collect the list before changing what it filters by. Every paged list has one but webhook deliveries and a charge's refund requests, whose first page walks on with `AutoPagingIteratorAsync()`:
 
 ```csharp
 await foreach (var charge in velirapay.Charges.IteratorAsync(new ChargeListOptions { Status = ChargeStatus.Paid }))

@@ -314,6 +314,19 @@ public sealed class WebhookTests
         Assert.Equal(header, Webhook.GenerateSignatureHeader(payload, Secret, At));
     }
 
+    [Theory]
+    [InlineData(Secret + "\n")]
+    [InlineData(Secret + "\r\n")]
+    [InlineData(" " + Secret + " ")]
+    public void ASecretReadWithTheLineBreakOfItsFileStillVerifiesADelivery(string secret)
+    {
+        var payload = Payload("legacy_webhook_charge");
+
+        Webhook.VerifySignature(payload, Webhook.GenerateSignatureHeader(payload, Secret, At), secret, now: At);
+
+        Assert.Equal(Webhook.GenerateSignatureHeader(payload, Secret, At), Webhook.GenerateSignatureHeader(payload, secret, At));
+    }
+
     [Fact]
     public void TheBytesOfTheBodyAreSignedWhetherGivenAsAStringOrBytes()
     {
