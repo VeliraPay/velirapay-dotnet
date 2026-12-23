@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.19 - 2026-12-23
 
 - Fixed: a webhook signing secret with spaces or a line break around it, as one read from a file or a mounted secret has, is used without them. Every genuine delivery was refused before, which after a rotation went unnoticed until the endpoint was switched off.
 - The README says that `IteratorAsync()` passes over objects when others leave the list it walks meanwhile: collect the list first.
