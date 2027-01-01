@@ -561,7 +561,7 @@ Some things to know:
 - **Answer the verification challenge.** When an endpoint is added, or its URL changes, VeliraPay sends it a signed `webhook.verification` delivery and sends it nothing else until it answers with HTTP 200 and the challenge, as `ChallengeResponse()` gives it. Endpoint URLs must use `https://`.
 - **Read metadata defensively.** `charge.Metadata` holds only what was given when the charge was created: a charge made on a payment link, in the dashboard or to pay an invoice has none of your keys, and a value can be a number or a boolean rather than a string. Use `TryGetValue`, and `ToString()` rather than `GetString()`, which throws on a number. A delivery that throws answers 500 and is sent again for three days.
 - **Test mode has its own endpoints.** `webhookEvent.Mode` is `"test"` or `"live"` according to the endpoint. The dashboard's "Send test event" and `WebhookEndpoints.TestAsync()` send a sample `charge.paid` with `webhookEvent.Test` set to `true` and no `EventId`. On a live endpoint, `Mode` stays `"live"` but `IsLiveMode` is `false` for the sample. Check both `Test` and `IsLiveMode` before shipping anything.
-- **A second signature for a day after a rotation.** For a day after you rotate the signing secret, the `X-VeliraPay-Signature` header carries a `v1` made with the old secret too, so a receiver that still has the old one keeps working. `ConstructEvent()` accepts a delivery whichever `v1` matches.
+- **A second signature for a day after a rotation.** For a day after you rotate the signing secret, the `X-VeliraPay-Signature` header carries a `v1` made with the old secret too, so a receiver that still has the old one keeps working. Rotate more than once in a day and each replaced secret keeps signing until its own day is over. `ConstructEvent()` accepts a delivery whichever `v1` matches.
 - **Signatures expire.** A signature more than 5 minutes from the current time is rejected, which stops an intercepted delivery from being replayed. Change the limit with the `tolerance` argument; `TimeSpan.Zero` turns the age check off.
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds, so queue slow work. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
 - **VeliraPay makes up to 14 attempts per delivery.** After the first attempt, retries follow in 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. A test event gets one attempt, even on a paused endpoint.
@@ -751,6 +751,8 @@ await velirapay.Invitations.CancelAsync(pending[0].Id);
 
 Invitations and role changes take `MemberRole.Admin`, `Finance`, `Support` or `Viewer`; nobody is made an owner, and owners are never changed or removed this way. A key acting for an owner or an admin can invite people and cancel invitations, and only one acting for an owner can change a role or remove a member. The member's role is checked on every request, so a key stops being able to once they no longer have it. A `ConflictException` whose `WasReplayed` is true from `UpdateAsync()` means the role was changed: see [Retries and idempotency](#retries-and-idempotency).
 
+Taking an admin's role away gives every webhook endpoint of the account, in live and test mode, a new signing secret, and removing an admin does so for every endpoint they did not set up. The old secrets keep signing for a day, and the owners and admins are emailed which endpoints got a new one, which the answer does not say: give each receiver its new secret, from the dashboard, within that day.
+
 ## Pro
 
 Pro takes a processing fee of 0.25% rather than the Free plan's 1.75%; `account.FeePercent` gives the account's own. A live key with `billing:write`, which full access includes, can start paying for a month of it in crypto:
@@ -912,7 +914,7 @@ An answer that carries a secret is never stored: creating an API key (`ApiKeys.C
 
 - **An API key:** list the keys, revoke the one you never saw, and create another.
 - **A webhook endpoint:** list the endpoints and rotate the new one's secret, or delete it and add it again.
-- **A rotated secret:** rotate again, and put the new secret in place straight away, since the secret your receiver holds stops signing as soon as you rotate again.
+- **A rotated secret:** rotate again to get one you can read. The secret your receiver holds keeps signing until its own day is over, counted from the lost rotation, so put the new one in place within that time. `PreviousSecretExpiresAt` then says when the lost one stops.
 
 ```csharp
 try

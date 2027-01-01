@@ -426,15 +426,25 @@ public sealed class ChargeTests
     [Fact]
     public async Task IdsAreEscapedIntoPaths()
     {
-        var http = new MockHttp().Json(Data(Fixture("legacy_charge"))).Json(Data(Fixture("legacy_charge")));
+        var http = new MockHttp().Json(Data(Fixture("legacy_charge")));
 
-        await Client(http).Charges.RetrieveAsync("../account");
+        await Client(http).Charges.RetrieveAsync("k3v 9x?#\\");
 
-        Assert.Equal("/v1/charges/..%2Faccount", http.LastRequest.Path);
+        Assert.Equal("/v1/charges/k3v%209x%3F%23%5C", http.LastRequest.Path);
+    }
 
-        await Client(http).Charges.RetrieveAsync("k3v 9x?#");
+    [Theory]
+    [InlineData("k3v9x2m7q8wz/refund-requests/r7d4f1k9m2qa")]
+    [InlineData("../account")]
+    [InlineData("k3v9x2m7q8wz/")]
+    public async Task AnIdHoldingASlashIsRefusedSinceItWouldReachAnotherEndpoint(string id)
+    {
+        var http = new MockHttp();
 
-        Assert.Equal("/v1/charges/k3v%209x%3F%23", http.LastRequest.Path);
+        var exception = await Assert.ThrowsAsync<InvalidArgumentException>(() => Client(http).Charges.CancelAsync(id));
+
+        Assert.Equal($"The id in /v1/charges/{{id}}/cancel cannot be \"{id}\".", exception.Message);
+        Assert.Empty(http.Requests);
     }
 
     [Fact]

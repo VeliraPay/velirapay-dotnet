@@ -73,13 +73,27 @@ public sealed class ClientTests
     }
 
     [Theory]
-    [InlineData("vp_test_secret\n")]
+    [InlineData("vp_test_sec\nret")]
     [InlineData("vp_test_sec ret")]
-    public void AKeyWithASpaceOrALineBreakIsRejectedWithoutRepeatingIt(string apiKey)
+    public void AKeyWithASpaceOrALineBreakInsideItIsRejectedWithoutRepeatingIt(string apiKey)
     {
         var exception = Assert.Throws<InvalidArgumentException>(() => new VeliraPayClient(apiKey));
 
-        Assert.DoesNotContain("secret", exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("sec", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("vp_live_secret\n")]
+    [InlineData(" vp_live_secret\r\n")]
+    public async Task AKeyReadWithWhitespaceAroundItIsSentWithoutIt(string apiKey)
+    {
+        var http = new MockHttp().Json(Fixture("legacy_account"));
+        var client = new VeliraPayClient(apiKey, new HttpClient(http));
+
+        await client.Account.RetrieveAsync();
+
+        Assert.Equal("Bearer vp_live_secret", http.LastRequest.Header("Authorization"));
+        Assert.True(client.IsLiveMode);
     }
 
     [Fact]

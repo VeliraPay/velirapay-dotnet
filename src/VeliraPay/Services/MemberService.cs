@@ -31,6 +31,8 @@ public sealed class MemberService : Service
 
     /// <summary>
     /// Give a member another role: "admin", "finance", "support" or "viewer". An owner is never changed this way.
+    /// Taking the admin role away also gives every webhook endpoint of the account, in live and test mode, a new signing secret. The old one keeps signing
+    /// for a day, and the owners and admins are emailed which endpoints got one, so give each receiver its new secret within that day.
     /// The answer is never replayed, since who may make the change is decided on every request: when it is lost and the request is repeated with the
     /// same idempotency key, as a retry is, the call throws a <see cref="ConflictException"/> whose <see cref="ConflictException.WasReplayed"/> is true.
     /// The role was changed then: list the members to read it again, rather than repeating the change.
@@ -48,7 +50,10 @@ public sealed class MemberService : Service
     }
 
     /// <summary>
-    /// Remove a member, which also revokes the API keys acting for them. An owner is never removed this way. The answer is never replayed: a repeat
+    /// Remove a member, which also revokes the API keys acting for them. An owner is never removed this way.
+    /// Removing an admin also gives every other webhook endpoint of the account, in live and test mode, a new signing secret. The old one keeps signing
+    /// for a day, and the owners and admins are emailed which endpoints got one, so give each receiver its new secret within that day.
+    /// The answer is never replayed: a repeat
     /// with the same idempotency key, as a retry after a lost answer is, is answered with a conflict whose <see cref="ConflictException.WasReplayed"/>
     /// is true, which this takes as the member removed and returns normally.
     /// </summary>

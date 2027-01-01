@@ -226,9 +226,9 @@ public sealed class RefundRequestTests
         var http = new MockHttp().Json(Data(Fixture("refund_request")));
         var client = Client(http);
 
-        await client.Charges.RetrieveRefundRequestAsync("k3v 9x", "../r7d4");
+        await client.Charges.RetrieveRefundRequestAsync("k3v 9x", "r7d4?");
 
-        Assert.Equal("/v1/charges/k3v%209x/refund-requests/..%2Fr7d4", http.LastRequest.Path);
+        Assert.Equal("/v1/charges/k3v%209x/refund-requests/r7d4%3F", http.LastRequest.Path);
 
         var exception = await Assert.ThrowsAsync<InvalidArgumentException>(() => client.Charges.CancelRefundAsync("k3v9x2m7q8wz", " "));
 

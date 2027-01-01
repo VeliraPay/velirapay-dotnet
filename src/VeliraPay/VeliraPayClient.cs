@@ -57,6 +57,9 @@ public sealed class VeliraPayClient
             throw new InvalidArgumentException("A VeliraPay API key is required. Create one in the dashboard under Developers > API keys.");
         }
 
+        // A key read from a file or a mounted secret usually ends with a line break.
+        apiKey = apiKey.Trim();
+
         Mode = apiKey.StartsWith("vp_live_", StringComparison.Ordinal) ? VeliraPay.Mode.Live
             : apiKey.StartsWith("vp_test_", StringComparison.Ordinal) ? VeliraPay.Mode.Test
             : throw new InvalidArgumentException("A VeliraPay API key starts with \"vp_live_\" or \"vp_test_\". Copy yours from the dashboard under Developers > API keys.");

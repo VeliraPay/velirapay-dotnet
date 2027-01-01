@@ -91,7 +91,8 @@ public sealed class WebhookEndpointService : Service
     /// the old one keeps signing for a day, until <see cref="WebhookEndpoint.PreviousSecretExpiresAt"/>.
     /// The answer is never replayed: when it is lost and the request is repeated with the same idempotency key, as a retry is, the call throws a
     /// <see cref="ConflictException"/> whose <see cref="ConflictException.WasReplayed"/> is true. The secret was rotated then, but the new one is gone:
-    /// rotate again and put the newest secret in place straight away, since the secret you hold stops signing as soon as you rotate again.
+    /// rotate again under a new key to get one you can read. The secret your receiver holds keeps signing until its own day is over, counted from the
+    /// lost rotation, so put the new one in place within that time; <see cref="WebhookEndpoint.PreviousSecretExpiresAt"/> then says when the lost one stops.
     /// </summary>
     /// <param name="id">The endpoint's id.</param>
     /// <param name="requestOptions">An idempotency key.</param>

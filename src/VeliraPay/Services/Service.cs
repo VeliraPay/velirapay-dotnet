@@ -107,8 +107,8 @@ public abstract class Service
                 throw new InvalidArgumentException($"The id in {template} cannot be empty.");
             }
 
-            // A URL reads these as the current and parent path, and would send the request elsewhere.
-            if (id is "." or "..")
+            // A URL reads "." and ".." as steps along the path, and the API an escaped slash as a plain one: either would reach another endpoint.
+            if (id is "." or ".." || id.Contains('/'))
             {
                 throw new InvalidArgumentException($"The id in {template} cannot be \"{id}\".");
             }
